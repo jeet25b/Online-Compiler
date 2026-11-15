@@ -556,31 +556,7 @@
 
 <body class="oracle-ide-page professional-ui" data-user-id="{{ request.user.pk }}" data-login-id="{{ request.user.last_login|date:'U.u' }}" data-teacher="{{ is_teacher|yesno:'true,false' }}" data-student="{{ is_student|yesno:'true,false' }}" data-can-manage-compiler-tabs="{{ can_manage_compiler_tabs|yesno:'true,false' }}">
   <div class="ide-shell icon-nav-left" id="ideShell">
-    <header class="ide-topbar" id="ideTopbar">
-      <a class="ide-brand" href="/online-compiler" aria-label="Back to compiler selection"><span class="brand-mark">O</span><span><strong>ONLINE ORACLE COMPILER</strong><small>CONNECT · WRITE · EXECUTE</small><small class="brand-database">ORACLE DATABASE</small></span></a>
-      <div class="ide-connection"><i id="connectionDot" class="connection-dot"></i><span id="connectionLabel">Not connected</span><span class="connection-service" id="connectionService">Oracle Database</span><button class="ide-connect-button" id="openConnection" type="button">Connect</button></div>
-      <div class="ide-header-controls">
-        <details class="compiler-header-menu compiler-help-menu">
-          <summary><span aria-hidden="true">?</span> Help <span class="compiler-header-chevron" aria-hidden="true">⌄</span></summary>
-          <div class="compiler-header-panel" data-compiler-help-items>
-            <p class="compiler-header-label">LEARN &amp; GET HELP</p>
-            <button class="icon-button global-controls-help" type="button" data-global-shortcut-help aria-haspopup="dialog">Keyboard shortcuts <kbd>?</kbd></button>
-          </div>
-        </details>
-        <details class="compiler-header-menu compiler-appearance-menu" data-palette-picker>
-          <summary><span aria-hidden="true">◐</span> Appearance <span class="compiler-header-chevron" aria-hidden="true">⌄</span></summary>
-          <div class="compiler-header-panel">
-            <p class="compiler-header-label">DISPLAY</p>
-            <button class="icon-button theme-toggle" type="button" data-theme-toggle aria-pressed="true">☀ Light</button>
-            <p class="compiler-header-label">ACCENT COLOR</p>
-            <div class="compiler-header-palettes" role="radiogroup" aria-label="Website accent color"><button type="button" role="radio" aria-checked="false" data-accent="violet"><span class="palette-swatch"></span>Violet</button><button type="button" role="radio" aria-checked="false" data-accent="blue"><span class="palette-swatch"></span>Blue</button><button type="button" role="radio" aria-checked="false" data-accent="teal"><span class="palette-swatch"></span>Teal</button><button type="button" role="radio" aria-checked="false" data-accent="indigo"><span class="palette-swatch"></span>Indigo</button><button type="button" role="radio" aria-checked="false" data-accent="cyan"><span class="palette-swatch"></span>Cyan</button><button type="button" role="radio" aria-checked="false" data-accent="emerald"><span class="palette-swatch"></span>Emerald</button><button type="button" role="radio" data-accent="amber"><span class="palette-swatch"></span>Amber</button><button type="button" role="radio" data-accent="rose"><span class="palette-swatch"></span>Rose</button><button type="button" role="radio" data-accent="orange"><span class="palette-swatch"></span>Orange</button><button type="button" role="radio" data-accent="slate"><span class="palette-swatch"></span>Slate</button></div>
-          </div>
-        </details>
-        <button class="icon-button fullscreen-toggle compiler-header-fullscreen" id="fullscreenBtn" type="button" aria-label="Toggle full screen" data-theme-tooltip="Toggle full screen">⛶</button>
-        <a class="ide-back-link" href="/oracle-sql/">Online Compiler</a>
-        <div class="profile-menu"><button class="avatar-button" type="button" data-global-profile-menu aria-label="Account options" aria-haspopup="menu" aria-expanded="false" aria-controls="globalProfileMenu"><img class="avatar-image" data-global-avatar-image alt="" hidden><span data-global-avatar-initial>?</span></button><div class="profile-menu-list" id="globalProfileMenu" role="menu" hidden><a role="menuitem" href="/accounts/password/">Change password</a>{% if user.is_superuser %}<a role="menuitem" href="/accounts/admin/reset-password/">Reset user password</a>{% endif %}<input class="avatar-upload-input" data-global-avatar-upload type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a profile photo" hidden><button type="button" role="menuitem" id="logoutBtn">Sign out</button></div></div>
-      </div>
-    </header>
+    {% include "compiler_header.html" %}
 
     <div class="ide-workspace" id="ideWorkspace">
       <nav class="ide-nav" id="ideNav" aria-label="Compiler sections">
