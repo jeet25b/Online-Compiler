@@ -15,7 +15,7 @@ class CompilerBoundaryTests(TestCase):
         from django.test import Client
         client = Client(enforce_csrf_checks=True)
         self.assertEqual(client.post('/accounts/login/', {'username':'x', 'password':'x'}).status_code, 403)
-        for asset in ['palette.css', 'theme.css', 'oracle-sql-ide.js', 'workspace-session-ui.js']:
+        for asset in ['palette.css', 'theme.css', 'oracle-sql-ide.js', 'workspace-session-ui.js', 'compiler-tool-header.css', 'compiler-tool-header.js']:
             response = self.client.get('/portal/assets/' + asset)
             self.assertEqual(response.status_code, 200)
             response.close()

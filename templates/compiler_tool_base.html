@@ -1,9 +1,23 @@
 {% extends "compiler_account_base.html" %}
 {% block page_header %}{% include "compiler_header.html" %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="/global-controls.css"><link rel="stylesheet" href="/portal/assets/compiler-tool-header.css?v=20261115"><script src="/portal/assets/compiler-header.js?v=20261114" defer></script><script src="/global-controls.js" defer></script><script src="/portal/assets/compiler-tool-header.js?v=20261115" defer></script><link rel="stylesheet" href="/portal/assets/dashboard.css"><style>main.tool-main{box-sizing:border-box;width:min(100%,1200px);padding:24px;background:var(--surface);color:var(--text)}.project-check-tabs{display:flex;flex-wrap:wrap;gap:8px}.project-check-tabs button{width:auto}.project-check-tabs button:hover{background:var(--surface-2);color:var(--text)}.project-check-tabs button.is-active{border-color:var(--accent-strong);box-shadow:inset 0 -3px var(--accent-strong)}.project-runner-card pre,.project-result pre{background:var(--surface-2);color:var(--text)}.project-runner-card button,.project-runner-card input,.project-runner-card select,.project-runner-card textarea{background:var(--surface-2);color:var(--text);border-color:var(--border)}</style>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/global-controls.css"><link rel="stylesheet" href="/portal/assets/compiler-tool-header.css?v=20261115-sidebar"><script src="/portal/assets/compiler-header.js?v=20261114" defer></script><script src="/global-controls.js" defer></script><script src="/portal/assets/compiler-tool-header.js?v=20261115-sidebar" defer></script><link rel="stylesheet" href="/portal/assets/dashboard.css"><style>main.tool-main{box-sizing:border-box;width:min(100%,1200px);padding:24px;background:var(--surface);color:var(--text)}.project-check-tabs{display:flex;flex-wrap:wrap;gap:8px}.project-check-tabs button{width:auto}.project-check-tabs button:hover{background:var(--surface-2);color:var(--text)}.project-check-tabs button.is-active{border-color:var(--accent-strong);box-shadow:inset 0 -3px var(--accent-strong)}.project-runner-card pre,.project-result pre{background:var(--surface-2);color:var(--text)}.project-runner-card button,.project-runner-card input,.project-runner-card select,.project-runner-card textarea{background:var(--surface-2);color:var(--text);border-color:var(--border)}</style>{% endblock %}
 {% block main_class %}tool-main{% endblock %}
 {% block title %}{% block page_title %}Online Compiler{% endblock %}{% endblock %}
+{% block tool_navigation %}{% endblock %}
 {% block content %}
+<div class="compiler-tools-layout">
+<nav class="compiler-tools-sidebar" aria-label="Compiler sections">
+<a href="/oracle-sql/?view=sqlplus" aria-label="SQLCL"><span aria-hidden="true">›_</span><b>SQLCL</b></a>
+<a href="/oracle-sql/?view=history" aria-label="History"><span aria-hidden="true">◷</span><b>History</b></a>
+<a href="/compiler/file-checker/" aria-label="File checker"{% if request.path == '/compiler/file-checker/' %} aria-current="page"{% endif %}><span aria-hidden="true">▧</span><b>File checker</b></a>
+<a href="/compiler/shared-code/" aria-label="Shared code"{% if request.path == '/compiler/shared-code/' %} aria-current="page"{% endif %}><span aria-hidden="true">&lt;/&gt;</span><b>Shared code</b></a>
+<a href="/oracle-sql/?view=settings" aria-label="Settings"><span aria-hidden="true">⚙</span><b>Settings</b></a>
+<div class="compiler-tools-sidebar-spacer"></div>
+<button type="button" data-tools-fullscreen aria-label="Toggle full screen">⛶</button>
+<button type="button" data-tools-expand aria-label="Expand navigation labels" aria-expanded="false">»</button>
+</nav><div class="compiler-tools-content">
+
 <h1>{% block page_heading %}Online Compiler{% endblock %}</h1><p>{% block page_intro %}{% endblock %}</p>
 {% block dashboard_content %}{% endblock %}
+</div></div>
 {% endblock %}

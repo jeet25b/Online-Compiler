@@ -3949,7 +3949,7 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
   const initialView = availableViews.includes(requestedView)
     ? requestedView
     : availableViews.includes(workspaceResume?.view) ? workspaceResume.view : 'sqlplus';
-  setView(initialView);
+  setView(new URLSearchParams(window.location.search).get('view') || initialView);
   syncFullscreenControl();
   if (new URLSearchParams(location.search).get('promptOracleLogin') === '1' && !connectDialog.open) {
     connectDialog.showModal();

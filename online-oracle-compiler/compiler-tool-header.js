@@ -33,3 +33,10 @@
   help.addEventListener('click',()=>location.assign('/oracle-sql/'));
   sync();window.addEventListener('focus',sync);
 })();
+
+(() => {
+ const nav=document.querySelector('.compiler-tools-sidebar');if(!nav)return;
+ nav.querySelector('[data-tools-fullscreen]').addEventListener('click',()=>document.querySelector('#fullscreenBtn').click());
+ const expand=nav.querySelector('[data-tools-expand]');
+ expand.addEventListener('click',()=>{const active=nav.classList.toggle('expanded');expand.setAttribute('aria-expanded',String(active));expand.setAttribute('aria-label',active?'Collapse navigation labels':'Expand navigation labels');expand.textContent=active?'«':'»';});
+})();
