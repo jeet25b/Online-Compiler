@@ -14,6 +14,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 from workbench.models import PortalUser
 from .models import AccountEmail, EmailBudget
+from .identity import account_id, normalize_mobile_number
 
 ACTIVATION_SALT='compiler-activation-v1'
 
@@ -41,14 +42,30 @@ def consume_email_budget(address):
 
 class RegistrationForm(UserCreationForm):
     email=forms.EmailField(label='Email address',max_length=254)
+    mobile_number=forms.CharField(label='Mobile number (optional)', required=False, max_length=32,
+        help_text='Include the country code, for example +91 9876543210. Use the same number format when signing in.',
+        widget=forms.TextInput(attrs={'type':'tel', 'autocomplete':'tel'}))
     class Meta:
         model=PortalUser
-        fields=('username','email','password1','password2')
+        fields=('username','email','mobile_number','password1','password2')
     def clean_username(self):
         username=self.cleaned_data['username'].strip()
+        if username.upper().startswith('OC-'):
+            raise forms.ValidationError('Usernames starting with OC- are reserved for account IDs.')
         if PortalUser.objects.filter(username__iexact=username).exists():
             raise forms.ValidationError('Choose another username.')
         return username
+    def clean_mobile_number(self):
+        raw = self.cleaned_data.get('mobile_number', '').strip()
+        if not raw:
+            return ''
+        mobile = normalize_mobile_number(raw)
+        if not mobile:
+            raise forms.ValidationError('Enter a valid mobile number containing 7 to 15 digits, including country code.')
+        if PortalUser.objects.filter(mobile_number=mobile).exists() or AccountEmail.objects.filter(mobile_number=mobile).exists():
+            raise forms.ValidationError('This mobile number is already registered. Sign in or use another number.')
+        return mobile
+
     def clean_email(self):
         email=self.cleaned_data['email'].strip().casefold()
         if PortalUser.objects.filter(email__iexact=email).exists() or AccountEmail.objects.filter(email=email).exists():
@@ -74,11 +91,11 @@ def register(request):
                     user.registration_status=PortalUser.RegistrationStatus.APPROVED
                     user.class_selection_required=False
                     user.save()
-                    AccountEmail.objects.create(user=user,email=user.email)
+                    AccountEmail.objects.create(user=user,email=user.email,mobile_number=user.mobile_number or None)
                     deliver_verification(request, user)
                 if otp_mode():
-                    return otp_page(request, email=user.email, notice='Account created. Enter the verification code sent to your email.')
-                return render(request,'compiler_account_notice.html',{'heading':'Account created','notice':'Your account was created successfully and is awaiting email verification. Open the verification link we sent to activate your account before signing in. The link expires in 24 hours.'})
+                    return otp_page(request, email=user.email, notice=f'Account created. Your account ID is {account_id(user)}. Enter the verification code sent to your email.')
+                return render(request,'compiler_account_notice.html',{'heading':'Account created','notice':f'Your account was created successfully. Your account ID is {account_id(user)}. Open the verification link we sent to activate your account before signing in. The link expires in 24 hours.'})
             except IntegrityError:
                 form.add_error(None,'An account with these details already exists. Sign in or reset your password.')
             except RuntimeError:
@@ -98,7 +115,7 @@ def activate(request,token):
         user.is_active=True
         user.email_verified=True
         user.save(update_fields=['is_active','email_verified'])
-        return render(request,'compiler_account_notice.html',{'heading':'Account activated','notice':'Your email is verified. You can now sign in with your portal username and password.'})
+        return render(request,'compiler_account_notice.html',{'heading':'Account activated','notice':f'Your email is verified. Your account ID is {account_id(user)}. Sign in with your account ID, email, mobile number or username and your password.'})
     return render(request,'compiler_activate.html')
 
 class CompilerReset(PasswordResetView):
@@ -151,18 +168,26 @@ def admin_reset_password(request):
         if not request.user.is_superuser:
             return HttpResponseForbidden('Only administrators can reset user passwords.')
         username = str(request.POST.get('username', '')).strip() if request.method == 'POST' else ''
-        target = PortalUser.objects.filter(username__iexact=username).first() if username else None
+        from django.db.models import Q
+        from .identity import account_pk
+        query = Q(username__iexact=username) | Q(email__iexact=username)
+        if account_pk(username):
+            query |= Q(pk=account_pk(username))
+        if normalize_mobile_number(username):
+            query |= Q(mobile_number=normalize_mobile_number(username))
+        matches = list(PortalUser.objects.filter(query).distinct()[:2]) if username else []
+        target = matches[0] if len(matches) == 1 else None
         form = SetPasswordForm(target or request.user, request.POST if request.method == 'POST' else None)
         notice = ''
         if request.method == 'POST':
             valid = form.is_valid()
             if not target:
-                form.add_error(None, 'Enter an existing portal username.')
+                form.add_error(None, 'Enter a unique existing account ID, email, mobile number or username.')
             elif target.pk == request.user.pk:
                 form.add_error(None, 'Use Change password to update your own password.')
             elif valid:
                 form.save()
-                notice = f'Portal password reset successfully for {target.username}. Their active portal sessions will expire. Account activation status and Oracle credentials are unchanged.'
+                notice = f'Portal password reset successfully for {target.username} (account ID {account_id(target)}). Their active portal sessions will expire. Account activation status and Oracle credentials are unchanged.'
                 form = SetPasswordForm(request.user)
                 username = ''
         return render(request, 'compiler_admin_reset_password.html', {'form': form, 'username': username, 'notice': notice})
@@ -182,7 +207,7 @@ def deliver_verification(request, user):
         token = signing.dumps({'user': user.pk, 'email': user.email}, salt=ACTIVATION_SALT)
         url = request.build_absolute_uri(reverse('compiler_activate', args=[token]))
         count = send_mail('Verify your Online Compiler account',
-            'Verify your email to activate your portal account:\n\n' + url + '\n\nThis link expires in 24 hours.',
+            f'Your account has been created. Account ID: {account_id(user)}\nUsername: {user.username}\n\nVerify your email to activate your portal account:\n\n' + url + '\n\nThis link expires in 24 hours.',
             settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=False)
         if count != 1:
             raise RuntimeError('Verification email was not sent.')
@@ -200,7 +225,7 @@ def deliver_verification(request, user):
         record.otp_attempts = 0
         record.save(update_fields=['otp_digest', 'otp_expires_at', 'otp_sent_at', 'otp_attempts'])
         count = send_mail('Your Online Compiler verification code',
-            f'Your verification code is: {code}\n\nEnter it on the Online Compiler email verification page. '
+            f'Your account has been created. Account ID: {account_id(user)}\nUsername: {user.username}\n\nYour verification code is: {code}\n\nEnter it on the Online Compiler email verification page. '
             'It expires in 10 minutes. Do not share this code. If you did not register, ignore this email.',
             settings.DEFAULT_FROM_EMAIL, [record.email], fail_silently=False)
         if count != 1:
@@ -239,7 +264,7 @@ def verify_otp(request):
                         record.otp_digest = ''
                         record.otp_expires_at = None
                         record.save(update_fields=['otp_digest', 'otp_expires_at', 'otp_attempts'])
-                        return render(request, 'compiler_account_notice.html', {'heading':'Account activated', 'notice':'Your email is verified. You can now sign in with your portal username and password.'})
+                        return render(request, 'compiler_account_notice.html', {'heading':'Account activated', 'notice':f'Your email is verified. Your account ID is {account_id(user)}. Sign in with your account ID, email, mobile number or username and your password.'})
                 record.save(update_fields=['otp_attempts'])
         form.add_error(None, 'The code is invalid, expired, already used, or has reached its attempt limit. Request a new code if needed.')
     return otp_page(request, form=form)

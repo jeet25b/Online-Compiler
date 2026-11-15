@@ -1,3 +1,4 @@
+from .authentication import IdentifierLoginForm
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, PasswordChangeView
@@ -7,6 +8,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie, csrf_protect
 from django.views.decorators.http import require_POST
 
 class CompilerLogin(LoginView):
+    authentication_form = IdentifierLoginForm
     template_name = 'compiler_login.html'
     redirect_authenticated_user = True
     def get_success_url(self):

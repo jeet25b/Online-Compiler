@@ -62,3 +62,11 @@ Test public signup/email activation, portal login, eye buttons, password recover
 ## Gmail OTP alternative
 
 For Gmail delivery on Render, use the HTTPS Gmail API and OAuth refresh token. See [GMAIL_OTP_SETUP.md](GMAIL_OTP_SETUP.md) for sender authorization, environment variables, migration and verification steps. Gmail mode uses a mandatory, expiring email OTP for registration; password recovery links use the same Gmail delivery backend.
+
+## Account IDs and sign-in identifiers
+
+Every existing and new user has a stable account ID derived from their immutable database ID, formatted OC-00000042. No usernames or passwords are rewritten. New registration and verification emails show this ID and the username; passwords are never emailed. Mobile number is optional, normalized to digits, and must include the country code as entered at registration. The new AccountEmail mobile reservation is unique when provided; blank values are stored as NULL so many users can omit it. Migration 0004 copies only unambiguous existing mobile values.
+
+The standalone compiler backend accepts account ID, case-insensitive email or username, or formatted mobile plus the existing portal password. Inactive/unverified registrations cannot sign in. If legacy contact details or identifiers match multiple accounts, contact-based login is rejected; use the unique account ID instead. This does not mark a mobile number as verified. Username prefixes OC- are reserved for account IDs.
+
+Deploy with the existing migration startup command. Existing API sessions retain their prior authentication backend until their next login; password changes continue to invalidate Django sessions normally.

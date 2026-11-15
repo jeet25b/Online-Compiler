@@ -1,15 +1,46 @@
 """Transactional email over HTTPS; no SMTP port dependency on Render Free."""
 import json
+import logging
+from urllib.error import HTTPError
 from email.utils import parseaddr
 from html import escape
 from urllib.request import Request, urlopen
 from django.conf import settings
 from django.core.mail.backends.base import BaseEmailBackend
 
+logger = logging.getLogger(__name__)
+
+
+def log_email_http_failure(provider, error):
+    """Record only classified diagnostics, never provider bodies or credentials."""
+    provider_code = 'unknown'
+    reason = 'request_rejected'
+    try:
+        details = json.loads(error.read(8192))
+        code = details.get('code', '') if isinstance(details, dict) else ''
+        if code in {'unauthorized', 'permission_denied', 'invalid_parameter', 'missing_parameter', 'not_enough_credits', 'too_many_requests'}:
+            provider_code = code
+        message = str(details.get('message', '')).lower() if isinstance(details, dict) else ''
+        if 'ip' in message and any(word in message for word in ('unauthor', 'not authorized', 'unrecogn', 'not verified', 'whitelist', 'block')):
+            reason = 'sender_server_ip_not_authorized'
+        elif any(word in message for word in ('not activated', 'not enabled', 'activation', 'suspended')):
+            reason = 'transactional_account_not_enabled'
+        elif 'sender' in message:
+            reason = 'sender_configuration'
+        elif 'key' in message or error.code == 401:
+            reason = 'api_key_rejected'
+        elif error.code == 429:
+            reason = 'rate_or_credit_limit'
+    except Exception:
+        pass
+    logger.warning('Email delivery failed provider=%s http_status=%s code=%s reason=%s',
+        provider, error.code, provider_code, reason)
+
+
 class HttpsEmailBackend(BaseEmailBackend):
     def send_messages(self, email_messages):
-        brevo_key=getattr(settings,'BREVO_API_KEY','')
-        resend_key=getattr(settings,'RESEND_API_KEY','')
+        brevo_key=getattr(settings,'BREVO_API_KEY','').strip()
+        resend_key=getattr(settings,'RESEND_API_KEY','').strip()
         if not (brevo_key or resend_key) or not settings.DEFAULT_FROM_EMAIL:
             if self.fail_silently: return 0
             raise RuntimeError('Account email delivery is not configured.')
@@ -34,7 +65,12 @@ class HttpsEmailBackend(BaseEmailBackend):
             try:
                 with urlopen(request,timeout=15) as response:
                     if response.status not in (200,201,202):raise RuntimeError('Email delivery failed.')
-            except Exception:
+            except HTTPError as error:
+                log_email_http_failure('brevo' if brevo_key else 'resend', error)
+                if not self.fail_silently:raise RuntimeError('Account email delivery is temporarily unavailable.') from None
+            except Exception as error:
+                logger.warning('Email delivery failed provider=%s failure_type=%s',
+                    'brevo' if brevo_key else 'resend', type(error).__name__)
                 if not self.fail_silently:raise RuntimeError('Account email delivery is temporarily unavailable.') from None
             else:sent+=1
         return sent

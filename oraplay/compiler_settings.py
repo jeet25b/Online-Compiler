@@ -78,3 +78,5 @@ GMAIL_LOGIN_EMAIL = os.environ.get('GMAIL_LOGIN_EMAIL', '').strip()
 GMAIL_APP_PASSWORD = os.environ.get('GMAIL_APP_PASSWORD', '').replace(' ', '').strip()
 if ACCOUNT_EMAIL_PROVIDER == 'gmail_smtp':
     EMAIL_BACKEND = 'compiler_portal.email_backend.GmailSmtpBackend'
+
+AUTHENTICATION_BACKENDS = ['compiler_portal.authentication.IdentifierBackend']

@@ -19,6 +19,7 @@ class SavedSqlFile(models.Model):
 class AccountEmail(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     email = models.EmailField(unique=True)
+    mobile_number = models.CharField(max_length=15, unique=True, null=True, blank=True)
     otp_digest = models.CharField(max_length=64, blank=True, default='')
     otp_expires_at = models.DateTimeField(null=True, blank=True)
     otp_sent_at = models.DateTimeField(null=True, blank=True)

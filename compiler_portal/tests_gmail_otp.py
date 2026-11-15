@@ -123,3 +123,29 @@ class GmailSmtpTests(SimpleTestCase):
             with self.assertRaisesRegex(RuntimeError,'outbound port 587'):
                 GmailSmtpBackend().send_messages([message])
             self.assertEqual(GmailSmtpBackend(fail_silently=True).send_messages([message]),0)
+
+
+@override_settings(BREVO_API_KEY=' private-test-key ', RESEND_API_KEY='', DEFAULT_FROM_EMAIL='sender@example.test')
+class BrevoDiagnosticsTests(SimpleTestCase):
+    def test_http_rejection_logs_safe_category(self):
+        from urllib.error import HTTPError
+        from .email_backend import HttpsEmailBackend
+        body=json.dumps({'code':'unauthorized','message':'Your IP secret-address is not authorized; private-test-key'}).encode()
+        error=HTTPError('https://api.brevo.com/v3/smtp/email',401,'Unauthorized',{},BytesIO(body))
+        with patch('compiler_portal.email_backend.urlopen',side_effect=error), self.assertLogs('compiler_portal.email_backend',level='WARNING') as logs:
+            with self.assertRaises(RuntimeError):
+                HttpsEmailBackend().send_messages([EmailMessage('OTP','secret-code',to=['private-recipient@example.test'])])
+        output=' '.join(logs.output)
+        self.assertIn('provider=brevo',output)
+        self.assertIn('http_status=401',output)
+        self.assertIn('sender_server_ip_not_authorized',output)
+        for secret in ['secret-address','private-test-key','private-recipient','secret-code']:
+            self.assertNotIn(secret,output)
+    def test_brevo_uses_verified_sender_and_trims_key(self):
+        from .email_backend import HttpsEmailBackend
+        response=BytesIO(b'{}');response.status=201
+        with patch('compiler_portal.email_backend.urlopen',return_value=response) as call:
+            self.assertEqual(HttpsEmailBackend().send_messages([EmailMessage('OTP','code','Compiler <sender@example.test>',['student@example.test'])]),1)
+        request=call.call_args.args[0]
+        self.assertEqual(request.get_header('Api-key'),'private-test-key')
+        self.assertEqual(json.loads(request.data)['sender'],{'name':'Compiler','email':'sender@example.test'})
