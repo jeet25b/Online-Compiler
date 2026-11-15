@@ -31,5 +31,5 @@ class IdentifierBackend(ModelBackend):
 
 
 class IdentifierLoginForm(AuthenticationForm):
-    username = UsernameField(label='Account ID, email, mobile number or username', max_length=254,
-        widget=forms.TextInput(attrs={'autofocus': True, 'autocomplete': 'username'}))
+    username = UsernameField(label='Account ID, email or mobile' , max_length=254,
+        widget=forms.TextInput(attrs={'autofocus': True, 'autocomplete': 'username', 'placeholder': 'Account ID, email, mobile or username'}))

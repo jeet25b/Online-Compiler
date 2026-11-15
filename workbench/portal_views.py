@@ -150,7 +150,7 @@ def student_session_status(request):
 
 
 PROJECT_DIR = Path(settings.BASE_DIR) / "online-oracle-compiler"
-PORTAL_ASSETS = {'workspace-session-ui.js', 'theme-controls.css', 'palette.js', 'search-suggestions.js', 'palette.css', 'oracle-sql-ide-layout.css', 'theme.css', 'login-autofill.js', 'oracle-sql-ide-extra.css', 'theme.js', 'editor-assist.js', 'history-sql.css', 'portal-3d.css', 'oracle-sql-ide.js', 'history-sql.js', 'workspace-core.js', 'workspace-ui.css', 'theme-controls.js', 'compiler-header.js', 'workspace-ui.js', 'compiler-icon-controls.css', 'oracle-sql-ide.css'} | {'dashboard.css', 'compiler-tool-header.css', 'compiler-tool-header.js'}
+PORTAL_ASSETS = {'workspace-session-ui.js', 'theme-controls.css', 'palette.js', 'search-suggestions.js', 'palette.css', 'oracle-sql-ide-layout.css', 'theme.css', 'login-autofill.js', 'oracle-sql-ide-extra.css', 'theme.js', 'editor-assist.js', 'history-sql.css', 'portal-3d.css', 'oracle-sql-ide.js', 'history-sql.js', 'workspace-core.js', 'workspace-ui.css', 'theme-controls.js', 'compiler-header.js', 'workspace-ui.js', 'compiler-icon-controls.css', 'oracle-sql-ide.css'} | {'dashboard.css', 'compiler-tool-header.css', 'compiler-tool-header.js', 'compiler-professional.css'}
 TEMPLATE_ENGINE = Engine(dirs=[str(PROJECT_DIR / "templates")], autoescape=True)
 PORTAL_ROLES = (PortalUser.Role.ADMIN, PortalUser.Role.TEACHER, PortalUser.Role.STUDENT)
 logger = logging.getLogger(__name__)
