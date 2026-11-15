@@ -1,0 +1,8 @@
+{% extends "compiler_account_base.html" %}
+{% block title %}Verify your email{% endblock %}
+{% block content %}<h1>Verify your email</h1>
+{% if notice %}<p class="account-notice" role="status">{{ notice }}</p>{% endif %}
+<p>Enter the six-digit code from your email. Codes expire after 10 minutes and allow five attempts.</p>
+{% if form.errors %}<div class="account-notice" role="alert">Verification unsuccessful. Check the errors below.</div>{% endif %}
+<form method="post" action="{% url 'compiler_verify_otp' %}">{% csrf_token %}{{ form.as_p }}<button type="submit">Verify email</button></form>
+<p><a href="{% url 'compiler_resend_activation' %}">Resend verification code</a></p><p><a href="{% url 'login' %}">Sign in</a></p>{% endblock %}

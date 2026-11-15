@@ -64,3 +64,17 @@ DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL','')
 PASSWORD_RESET_TIMEOUT = 3600
 
 BREVO_API_KEY = os.environ.get('BREVO_API_KEY','')
+
+# Gmail uses HTTPS OAuth on hosts that block SMTP, including Render Free.
+ACCOUNT_EMAIL_PROVIDER = os.environ.get('ACCOUNT_EMAIL_PROVIDER', 'gmail_smtp').strip().lower()
+GMAIL_CLIENT_ID = os.environ.get('GMAIL_CLIENT_ID', '').strip()
+GMAIL_CLIENT_SECRET = os.environ.get('GMAIL_CLIENT_SECRET', '').strip()
+GMAIL_REFRESH_TOKEN = os.environ.get('GMAIL_REFRESH_TOKEN', '').strip()
+EMAIL_VERIFICATION_MODE = os.environ.get('EMAIL_VERIFICATION_MODE', 'otp' if ACCOUNT_EMAIL_PROVIDER in {'gmail', 'gmail_api', 'gmail_smtp'} else 'link')
+if ACCOUNT_EMAIL_PROVIDER in {'gmail', 'gmail_api'}:
+    EMAIL_BACKEND = 'compiler_portal.email_backend.GmailApiBackend'
+
+GMAIL_LOGIN_EMAIL = os.environ.get('GMAIL_LOGIN_EMAIL', '').strip()
+GMAIL_APP_PASSWORD = os.environ.get('GMAIL_APP_PASSWORD', '').replace(' ', '').strip()
+if ACCOUNT_EMAIL_PROVIDER == 'gmail_smtp':
+    EMAIL_BACKEND = 'compiler_portal.email_backend.GmailSmtpBackend'

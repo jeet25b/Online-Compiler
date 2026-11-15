@@ -8,7 +8,7 @@ from django.core import signing
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 from django.db.models import F
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
@@ -18,6 +18,12 @@ from .models import AccountEmail, EmailBudget
 ACTIVATION_SALT='compiler-activation-v1'
 
 def email_ready():
+    if settings.EMAIL_BACKEND == 'compiler_portal.email_backend.GmailSmtpBackend':
+        return bool(all(getattr(settings, name, '').strip() for name in
+            ('GMAIL_LOGIN_EMAIL', 'GMAIL_APP_PASSWORD', 'DEFAULT_FROM_EMAIL')))
+    if settings.EMAIL_BACKEND == 'compiler_portal.email_backend.GmailApiBackend':
+        return bool(all(getattr(settings, name, '') for name in
+            ('GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET', 'GMAIL_REFRESH_TOKEN', 'DEFAULT_FROM_EMAIL')))
     if settings.EMAIL_BACKEND in {'compiler_portal.email_backend.ResendBackend','compiler_portal.email_backend.HttpsEmailBackend'}:
         return bool((settings.RESEND_API_KEY or getattr(settings,'BREVO_API_KEY','')) and settings.DEFAULT_FROM_EMAIL)
     return settings.EMAIL_BACKEND not in {'django.core.mail.backends.console.EmailBackend','django.core.mail.backends.dummy.EmailBackend'}
@@ -69,9 +75,9 @@ def register(request):
                     user.class_selection_required=False
                     user.save()
                     AccountEmail.objects.create(user=user,email=user.email)
-                    token=signing.dumps({'user':user.pk,'email':user.email},salt=ACTIVATION_SALT)
-                    url=request.build_absolute_uri(reverse('compiler_activate',args=[token]))
-                    send_mail('Verify your Online Compiler account','Verify your email to activate your portal account:\n\n'+url+'\n\nThis link expires in 24 hours.',settings.DEFAULT_FROM_EMAIL,[user.email],fail_silently=False)
+                    deliver_verification(request, user)
+                if otp_mode():
+                    return otp_page(request, email=user.email, notice='Account created. Enter the verification code sent to your email.')
                 return render(request,'compiler_account_notice.html',{'heading':'Account created','notice':'Your account was created successfully and is awaiting email verification. Open the verification link we sent to activate your account before signing in. The link expires in 24 hours.'})
             except IntegrityError:
                 form.add_error(None,'An account with these details already exists. Sign in or reset your password.')
@@ -84,6 +90,8 @@ def activate(request,token):
     try:
         data=signing.loads(token,salt=ACTIVATION_SALT,max_age=86400)
         user=PortalUser.objects.get(pk=data['user'],email=data['email'],is_active=False)
+        if AccountEmail.objects.filter(user=user).exclude(otp_digest='').exists():
+            return redirect('compiler_verify_otp')
     except (signing.BadSignature,PortalUser.DoesNotExist,KeyError,TypeError):
         return render(request,'compiler_account_notice.html',{'heading':'Link unavailable','notice':'This verification link is expired, invalid, or already used.'},status=400)
     if request.method=='POST':
@@ -120,11 +128,118 @@ def resend_activation(request):
             permitted=consume_email_budget(email)
             user=PortalUser.objects.filter(accountemail__email=email,is_active=False).first() if permitted else None
             if user:
-                token=signing.dumps({'user':user.pk,'email':user.email},salt=ACTIVATION_SALT)
-                url=request.build_absolute_uri(reverse('compiler_activate',args=[token]))
                 try:
-                    send_mail('Verify your Online Compiler account','Activate your portal account:\n\n'+url+'\n\nThis link expires in 24 hours.',settings.DEFAULT_FROM_EMAIL,[user.email],fail_silently=False)
+                    with transaction.atomic():
+                        deliver_verification(request, user)
                 except RuntimeError:
                     pass
+            if otp_mode():
+                return otp_page(request, email=email, notice='If this account is awaiting verification, a code has been sent. Wait at least one minute before resending.')
             return render(request,'compiler_account_notice.html',{'heading':'Check your email','notice':'If an account is awaiting verification, a new link will be sent. Please wait before requesting another link.'})
     return render(request,'compiler_resend.html',{'form':form})
+
+@require_http_methods(['GET', 'POST'])
+def admin_reset_password(request):
+    from django.contrib.auth.decorators import login_required
+    from django.contrib.auth.forms import SetPasswordForm
+    from django.http import HttpResponseForbidden
+    from django.views.decorators.csrf import csrf_protect
+
+    @login_required
+    @csrf_protect
+    def reset_view(request):
+        if not request.user.is_superuser:
+            return HttpResponseForbidden('Only administrators can reset user passwords.')
+        username = str(request.POST.get('username', '')).strip() if request.method == 'POST' else ''
+        target = PortalUser.objects.filter(username__iexact=username).first() if username else None
+        form = SetPasswordForm(target or request.user, request.POST if request.method == 'POST' else None)
+        notice = ''
+        if request.method == 'POST':
+            valid = form.is_valid()
+            if not target:
+                form.add_error(None, 'Enter an existing portal username.')
+            elif target.pk == request.user.pk:
+                form.add_error(None, 'Use Change password to update your own password.')
+            elif valid:
+                form.save()
+                notice = f'Portal password reset successfully for {target.username}. Their active portal sessions will expire. Account activation status and Oracle credentials are unchanged.'
+                form = SetPasswordForm(request.user)
+                username = ''
+        return render(request, 'compiler_admin_reset_password.html', {'form': form, 'username': username, 'notice': notice})
+    return reset_view(request)
+
+def otp_mode():
+    return getattr(settings, 'EMAIL_VERIFICATION_MODE', 'link') == 'otp'
+
+
+def otp_hash(user_id, email, code):
+    from django.utils.crypto import salted_hmac
+    return salted_hmac('compiler-email-otp', f'{user_id}:{email}:{code}', algorithm='sha256').hexdigest()
+
+
+def deliver_verification(request, user):
+    if not otp_mode():
+        token = signing.dumps({'user': user.pk, 'email': user.email}, salt=ACTIVATION_SALT)
+        url = request.build_absolute_uri(reverse('compiler_activate', args=[token]))
+        count = send_mail('Verify your Online Compiler account',
+            'Verify your email to activate your portal account:\n\n' + url + '\n\nThis link expires in 24 hours.',
+            settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=False)
+        if count != 1:
+            raise RuntimeError('Verification email was not sent.')
+        return
+    import secrets
+    with transaction.atomic():
+        record = AccountEmail.objects.select_for_update().get(user=user)
+        now = timezone.now()
+        if record.otp_sent_at and record.otp_sent_at > now - timedelta(seconds=60):
+            raise RuntimeError('Wait one minute before resending.')
+        code = f'{secrets.randbelow(1000000):06d}'
+        record.otp_digest = otp_hash(user.pk, record.email, code)
+        record.otp_expires_at = now + timedelta(minutes=10)
+        record.otp_sent_at = now
+        record.otp_attempts = 0
+        record.save(update_fields=['otp_digest', 'otp_expires_at', 'otp_sent_at', 'otp_attempts'])
+        count = send_mail('Your Online Compiler verification code',
+            f'Your verification code is: {code}\n\nEnter it on the Online Compiler email verification page. '
+            'It expires in 10 minutes. Do not share this code. If you did not register, ignore this email.',
+            settings.DEFAULT_FROM_EMAIL, [record.email], fail_silently=False)
+        if count != 1:
+            raise RuntimeError('Verification email was not sent.')
+
+
+class EmailOTPForm(forms.Form):
+    email = forms.EmailField(label='Email address', max_length=254)
+    code = forms.RegexField(regex=r'^[0-9]{6}$', label='Verification code',
+        widget=forms.TextInput(attrs={'inputmode': 'numeric', 'autocomplete': 'one-time-code', 'maxlength': '6'}),
+        error_messages={'invalid': 'Enter the six-digit code from your email.'})
+
+
+def otp_page(request, email='', notice='', form=None):
+    return render(request, 'compiler_verify_otp.html', {
+        'form': form if form is not None else EmailOTPForm(initial={'email': email}), 'notice': notice})
+
+
+@require_http_methods(['GET', 'POST'])
+def verify_otp(request):
+    form = EmailOTPForm(request.POST if request.method == 'POST' else None)
+    if request.method == 'POST' and form.is_valid():
+        from django.utils.crypto import constant_time_compare
+        email = form.cleaned_data['email'].strip().casefold()
+        with transaction.atomic():
+            record = AccountEmail.objects.select_for_update().filter(email=email).first()
+            if record and record.otp_digest and record.otp_expires_at and record.otp_expires_at > timezone.now() and record.otp_attempts < 5:
+                record.otp_attempts += 1
+                matches = constant_time_compare(record.otp_digest, otp_hash(record.user_id, record.email, form.cleaned_data['code']))
+                if matches:
+                    user = PortalUser.objects.select_for_update().get(pk=record.user_id)
+                    if not user.is_active and not user.email_verified and user.email.casefold() == record.email:
+                        user.is_active = True
+                        user.email_verified = True
+                        user.save(update_fields=['is_active', 'email_verified'])
+                        record.otp_digest = ''
+                        record.otp_expires_at = None
+                        record.save(update_fields=['otp_digest', 'otp_expires_at', 'otp_attempts'])
+                        return render(request, 'compiler_account_notice.html', {'heading':'Account activated', 'notice':'Your email is verified. You can now sign in with your portal username and password.'})
+                record.save(update_fields=['otp_attempts'])
+        form.add_error(None, 'The code is invalid, expired, already used, or has reached its attempt limit. Request a new code if needed.')
+    return otp_page(request, form=form)

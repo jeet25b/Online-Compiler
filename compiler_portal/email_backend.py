@@ -41,3 +41,70 @@ class HttpsEmailBackend(BaseEmailBackend):
 
 # Retain the earlier backend path for compatibility with local configurations.
 ResendBackend=HttpsEmailBackend
+
+
+class GmailApiBackend(BaseEmailBackend):
+    """Send MIME mail using gmail.send and an offline OAuth refresh token."""
+    def send_messages(self, email_messages):
+        import base64
+        from urllib.parse import urlencode
+        messages = [message for message in email_messages if message.recipients()]
+        if not messages:
+            return 0
+        credentials = {name: getattr(settings, name, '') for name in
+                       ('GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET', 'GMAIL_REFRESH_TOKEN')}
+        if not all(credentials.values()) or not settings.DEFAULT_FROM_EMAIL:
+            if self.fail_silently:
+                return 0
+            raise RuntimeError('Gmail API delivery is not configured.')
+        try:
+            token_request = Request('https://oauth2.googleapis.com/token', data=urlencode({
+                'client_id': credentials['GMAIL_CLIENT_ID'],
+                'client_secret': credentials['GMAIL_CLIENT_SECRET'],
+                'refresh_token': credentials['GMAIL_REFRESH_TOKEN'],
+                'grant_type': 'refresh_token',
+            }).encode(), headers={'Content-Type': 'application/x-www-form-urlencoded'}, method='POST')
+            with urlopen(token_request, timeout=15) as response:
+                token = json.load(response)['access_token']
+            sent = 0
+            for message in messages:
+                mime = message.message()
+                # Bcc recipients must be included in the MIME sent through Gmail.
+                if message.bcc:
+                    mime['Bcc'] = ', '.join(message.bcc)
+                raw = base64.urlsafe_b64encode(mime.as_bytes()).decode('ascii')
+                request = Request('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
+                    data=json.dumps({'raw': raw}).encode(), method='POST',
+                    headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
+                with urlopen(request, timeout=15) as response:
+                    if response.status != 200:
+                        raise RuntimeError('Gmail rejected the message.')
+                sent += 1
+            return sent
+        except Exception:
+            if self.fail_silently:
+                return 0
+            raise RuntimeError('Gmail delivery failed. Ask the administrator to check the sender authorization.') from None
+
+
+class GmailSmtpBackend(BaseEmailBackend):
+    """Gmail App Password delivery, matching the local project's STARTTLS setup."""
+    def send_messages(self, email_messages):
+        from django.core.mail.backends.smtp import EmailBackend
+        messages = list(email_messages)
+        if not messages:
+            return 0
+        login = getattr(settings, 'GMAIL_LOGIN_EMAIL', '').strip()
+        password = getattr(settings, 'GMAIL_APP_PASSWORD', '').replace(' ', '').strip()
+        if not login or not password or not settings.DEFAULT_FROM_EMAIL:
+            if self.fail_silently:
+                return 0
+            raise RuntimeError('Gmail SMTP delivery is not configured.')
+        try:
+            connection = EmailBackend(host='smtp.gmail.com', port=587, username=login,
+                password=password, use_tls=True, use_ssl=False, timeout=15, fail_silently=False)
+            return connection.send_messages(messages)
+        except Exception:
+            if self.fail_silently:
+                return 0
+            raise RuntimeError('Gmail SMTP could not send email. Check the App Password and outbound port 587 access.') from None

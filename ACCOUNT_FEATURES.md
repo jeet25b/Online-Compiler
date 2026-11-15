@@ -58,3 +58,7 @@ New sandbox configuration starts with two concurrent slots total to suit small h
 Commit/push the code, wait for GitHub checks, and let Render redeploy. start.py applies the additive account-email/rate-budget migration; existing accounts and saved connection records are not rewritten or deleted. Keep both security keys unchanged. Only the standalone D:\Online Compiler project was modified.
 
 Test public signup/email activation, portal login, eye buttons, password recovery and token reuse, database-password decryption after a portal-password reset, ordinary-user publishing denial, code escaping, report ownership, both themes and mobile layout. Local tests exercise auth/permissions/backup behavior with isolated databases and mocked email. Real email delivery, hosted PostgreSQL, visual browser behavior and isolated Oracle execution still require end-to-end checks with the configured services.
+
+## Gmail OTP alternative
+
+For Gmail delivery on Render, use the HTTPS Gmail API and OAuth refresh token. See [GMAIL_OTP_SETUP.md](GMAIL_OTP_SETUP.md) for sender authorization, environment variables, migration and verification steps. Gmail mode uses a mandatory, expiring email OTP for registration; password recovery links use the same Gmail delivery backend.
