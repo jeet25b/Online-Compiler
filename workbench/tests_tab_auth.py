@@ -54,3 +54,27 @@ class CompilerTabTests(TestCase):
             response=client.post('/api/portal/login',data={'username':self.user.username,'password':'Secure-tab-test-82753'},content_type='application/json',HTTP_X_COMPILER_TAB='c'*64,HTTP_ORIGIN='https://testserver',secure=True)
             self.assertEqual(response.status_code,200)
         self.assertEqual(client.session['compiler_tab_hash'],digest('c'*64))
+
+    def test_bootstrap_javascript_success_does_not_redirect(self):
+        import json, re, shutil, subprocess
+        if not shutil.which('node'): self.skipTest('Node is required for browser-script regression check')
+        response=self.client.get('/oracle-sql/')
+        script=re.search(r'<script>(.*?)</script>',response.content.decode(),re.S).group(1)
+        harness = r"""
+const vm=require('vm');
+const script=JSON.parse(process.argv[1]);
+async function check(valid, resetOk){
+ let writes=0, redirects=0, resets=0;
+ const context={sessionStorage:{getItem:()=>valid?'a'.repeat(64):null},
+ location:{href:'https://compiler.example/oracle-sql/',replace:()=>redirects++},
+ document:{body:{textContent:''},open:()=>{},write:()=>writes++,close:()=>{}},
+ fetch:async url=>{if(url==='/compiler-tab/end'){resets++;return {ok:resetOk};}return {ok:true,headers:{get:()=>'1'},text:async()=>'<html>Compiler</html>'};}};
+ await vm.runInNewContext(script,context);
+ if(valid && (writes!==1||redirects!==0||resets!==0))throw Error('Successful mount redirected');
+ if(!valid&&resetOk&&(redirects!==1||resets!==1))throw Error('Missing tab key did not sign out');
+ if(!valid&&!resetOk&&(redirects!==0||!context.document.body.textContent))throw Error('Reset failure loops instead of showing a message');
+}
+(async()=>{await check(true,true);await check(false,true);await check(false,false);})().catch(error=>{console.error(error);process.exitCode=1;});
+"""
+        result=subprocess.run(['node','-e',harness,json.dumps(script)],capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stderr)

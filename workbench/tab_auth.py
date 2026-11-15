@@ -64,7 +64,7 @@ class CompilerTabMiddleware:
         if page and not valid:
             # Navigation cannot attach a custom header. Bootstrap from tab-only
             # storage before returning any authenticated compiler document.
-            script = r"""<script>(async()=>{try{const token=sessionStorage.getItem('compiler-tab-key-v1');if(token){const response=await fetch(location.href,{headers:{'X-Compiler-Tab':token},cache:'no-store'});if(response.ok&&response.headers.get('X-Compiler-Tab-Verified')==='1'){const html=await response.text();document.open();document.write(html);document.close();return;}}await fetch('/compiler-tab/end',{method:'POST',credentials:'same-origin'});}finally{location.replace(LOGIN);}})();</script>""".replace('LOGIN',repr(login))
+            script = r"""<script>(async()=>{try{const token=sessionStorage.getItem('compiler-tab-key-v1');if(token){const response=await fetch(location.href,{headers:{'X-Compiler-Tab':token},cache:'no-store'});if(response.ok&&response.headers.get('X-Compiler-Tab-Verified')==='1'){const html=await response.text();document.open();document.write(html);document.close();return;}}}catch(error){}try{const ended=await fetch('/compiler-tab/end',{method:'POST',credentials:'same-origin'});if(!ended.ok)throw new Error('Session reset failed');location.replace(LOGIN);}catch(error){document.body.textContent='Unable to verify your session. Check your connection, then refresh this page.';}})();</script>""".replace('LOGIN',repr(login))
             response = HttpResponse('<!doctype html><meta charset="utf-8"><title>Verify compiler session</title>'+script)
             response['Cache-Control'] = 'no-store'
             return response
