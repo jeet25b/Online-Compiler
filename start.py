@@ -7,4 +7,5 @@ django.setup()
 call_command('migrate', interactive=False, verbosity=1)
 from oraplay.wsgi import application
 from waitress import serve
-serve(application,host='0.0.0.0',port=int(os.environ.get('PORT','8000')),threads=8)
+from compiler_portal.server import server_options
+serve(application, **server_options())
