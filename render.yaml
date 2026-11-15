@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: online-compiler
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: python start.py
+    healthCheckPath: /health/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.12
+      - key: WORKBENCH_DEPLOYMENT
+        value: production
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: TRUST_PROXY_HTTPS
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: DJANGO_SECRET_KEY
+        sync: false
+      - key: DB_CREDENTIALS_ENCRYPTION_KEY
+        sync: false
+      - key: ORACLE_ALLOWED_HOSTS
+        sync: false

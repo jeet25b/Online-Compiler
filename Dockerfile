@@ -8,4 +8,4 @@ RUN python manage.py collectstatic --noinput
 RUN useradd --create-home compiler && mkdir -p /data && chown -R compiler:compiler /app /data
 USER compiler
 ENV COMPILER_DATA_DIR=/data
-CMD ["python", "serve.py"]
+CMD ["python", "start.py"]

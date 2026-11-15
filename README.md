@@ -21,7 +21,7 @@ Copy-Item .env.example .env
 
 Open http://localhost:8000. Initial access uses the superuser created above. Public registration is intentionally not mounted. Create additional accounts with `python manage.py create_compiler_user USERNAME`; the password is prompted privately. An account management UI is a follow-up. Change portal passwords at `/accounts/password/`.
 
-Portal account records, password hashes, encrypted connections and history are stored in a separate SQLite metadata database under `runtime/` locally. This is not a database execution target: practice commands only go to Oracle. Deploy this directory on persistent storage and back it up securely. Never put portal metadata in a user's practice schema. Retaining the old models means migrations create unused classroom tables too.
+Portal records use Neon/PostgreSQL when DATABASE_URL is set. Local development can use SQLite under runtime/. Production refuses to start without durable PostgreSQL storage. This is not a database execution target: practice commands only go to Oracle. Saved SQL files and uploaded media also use the portal database. Keep encrypted backups and preserve the security keys. Never put portal metadata in a user's practice schema. Retaining the old models means migrations create unused classroom tables too.
 
 ## FreeSQL and local Oracle
 
@@ -39,10 +39,14 @@ HTTPS, explicit hosts and production secrets are required for deployment. Only t
 
 This repository is ready to initialize locally and publish to a PRIVATE GitHub repository. GitHub stores source and runs checks; GitHub Pages cannot run Django or Oracle connections.
 
-Deploy Dockerfile on a Python/container host or a VM. Mount persistent storage at /data, configure environment variables using .env.example, set WORKBENCH_DEPLOYMENT=production and HTTPS, and run migrations plus createsuperuser in that environment before serving. Use exactly ONE backend process; in-memory Oracle sessions are lost on restarts. Free hosts that sleep will disconnect active sessions and can discard uncommitted work. Free hosts without persistent disks require a different durable portal storage solution before production.
+Follow [DEPLOY_RENDER.md](DEPLOY_RENDER.md) for Render Free plus Neon Free PostgreSQL. render.yaml configures the Free web service. Configure DATABASE_URL and stable private security keys; initialize accounts from your computer. start.py applies migrations and starts one server process. Docker is also supported with the same database settings. Use exactly ONE backend process; in-memory Oracle sessions are lost on restarts. Free hosts that sleep will disconnect active sessions and can discard uncommitted work. Portal records, saved SQL files and uploaded avatars are stored externally in PostgreSQL, so they do not depend on Render disk persistence.
 
-No repository has been created on GitHub and nothing has been published by this preparation step. See VALIDATION.md for checks and remaining verification.
+Cloud resources and deployment are managed separately; this storage update does not push changes or provision Neon/Render. See VALIDATION.md for checks and remaining verification.
 
 ## Compiler tab login policy
 
 A portal cookie alone cannot open the compiler or use compiler APIs. Successful login binds a random tab-only sessionStorage key to the server session. Ordinary tab closure discards that key; opening a new tab requires portal login again. Refresh and navigation within the same tab remain supported. Browsers may copy sessionStorage when duplicating tabs or restore it through Reopen closed tab / session recovery; this browser behavior cannot be treated as a guaranteed server-observable close event. No unload-only logout is used because it is unreliable and also fires during refresh. Existing sessions must sign in again after this update.
+
+## Backup and recovery
+
+`python manage.py backup_compiler --output portal.backup` exports encrypted portal data. `python manage.py restore_compiler --input portal.backup --confirm-empty` restores into a separate empty migrated database using the same encryption key. See DEPLOY_RENDER.md for migration and recovery steps. No automated backup schedule is installed.

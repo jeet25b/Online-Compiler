@@ -6,7 +6,12 @@ LOGIN_URL = '/accounts/login/'
 LOGIN_REDIRECT_URL = '/oracle-sql/'
 LOGOUT_REDIRECT_URL = '/accounts/login/'
 ALLOWED_HOSTS = [v.strip() for v in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if v.strip()]
+render_hostname = os.environ.get('RENDER_EXTERNAL_HOSTNAME', '').strip()
+if render_hostname and render_hostname not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(render_hostname)
 CSRF_TRUSTED_ORIGINS = [v.strip() for v in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if v.strip()]
+if render_hostname and f'https://{render_hostname}' not in CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS.append(f'https://{render_hostname}')
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
@@ -20,10 +25,19 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'workbench.password_privacy.PasswordPrivacyMiddleware',
 ]
+if os.environ.get('RENDER') == 'true' and not WORKBENCH_PRODUCTION:
+    raise ImproperlyConfigured('Render requires WORKBENCH_DEPLOYMENT=production; refusing temporary local portal storage.')
+
 # This database stores portal metadata only. Learner SQL always uses Oracle.
 DATA_DIR = Path(os.environ.get('COMPILER_DATA_DIR', str(BASE_DIR / 'runtime')))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
-DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': DATA_DIR / 'portal.sqlite3'}}
+from compiler_portal.database import portal_database
+DATABASES = {'default': portal_database(DATA_DIR, WORKBENCH_PRODUCTION)}
+INSTALLED_APPS = [*INSTALLED_APPS, 'compiler_portal']
+STORAGES = {
+    'default': {'BACKEND': 'compiler_portal.storage.DatabaseStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+}
 MEDIA_ROOT = DATA_DIR / 'media'
 PASSWORD_HASHERS = ['django.contrib.auth.hashers.Argon2PasswordHasher', 'django.contrib.auth.hashers.PBKDF2PasswordHasher']
 SESSION_COOKIE_NAME = 'compiler_session'

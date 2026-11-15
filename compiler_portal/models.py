@@ -1,0 +1,16 @@
+from django.conf import settings
+from django.db import models
+
+class StoredFile(models.Model):
+    name = models.CharField(max_length=255, unique=True)
+    content = models.BinaryField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+class SavedSqlFile(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    database_identity = models.CharField(max_length=64)
+    name = models.CharField(max_length=255)
+    sql = models.TextField()
+    updated_at = models.DateTimeField(auto_now=True)
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['owner','database_identity','name'],name='compiler_saved_sql_owner_db_name')]

@@ -1,6 +1,7 @@
 from django.urls import path, re_path
 from workbench import views, portal_views
 from compiler_portal import views as compiler
+from compiler_portal import files as saved_files
 urlpatterns = [
     path('', compiler.home, name='home'),
     path('portal/', compiler.home, name='portal_home'),
@@ -32,7 +33,7 @@ urlpatterns = [
     path("api/explain", views.explain_sql),
     path("api/objects", views.list_objects),
     re_path(r"^api/objects/(?P<owner>[^/]+)/(?P<name>[^/]+)$", views.object_details),
-    path("api/files", views.sql_files),
-    re_path(r"^api/files/(?P<name>[^/]+)$", views.sql_file),
+    path("api/files", saved_files.sql_files),
+    re_path(r"^api/files/(?P<name>[^/]+)$", saved_files.sql_file),
     re_path(r"^(?P<asset>app\.js|styles\.css|output\.css|global-controls\.js|global-controls\.css)$", views.frontend_asset),
 ]
