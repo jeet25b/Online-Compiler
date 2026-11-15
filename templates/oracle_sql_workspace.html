@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="/global-controls.css?v=20261026-themed-history-controls">
   <link rel="stylesheet" href="/portal/assets/oracle-sql-ide.css?v=20261024-terminal-text-color">
   <link rel="stylesheet" href="/portal/assets/oracle-sql-ide-extra.css?v=20261114-terminal-disconnect">
-  <link rel="stylesheet" href="/portal/assets/oracle-sql-ide-layout.css?v=20261114-compact-toolbar-height">
+  <link rel="stylesheet" href="/portal/assets/oracle-sql-ide-layout.css?v=20261115-fullscreen-actions-right">
   <link rel="stylesheet" href="/portal/assets/theme-controls.css?v=20261114-portal-medium-weight">
   <link rel="stylesheet" href="/portal/assets/compiler-icon-controls.css?v=20261018">
   <script src="/portal/assets/palette.js" defer></script>
@@ -584,11 +584,11 @@
 
     <div class="ide-workspace" id="ideWorkspace">
       <nav class="ide-nav" id="ideNav" aria-label="Compiler sections">
-        <a class="ide-nav-item" href="/compiler/file-checker/" data-theme-tooltip="File checker" aria-label="File checker"><span>▧</span><b>File checker</b></a>
-        <a class="ide-nav-item" href="/compiler/shared-code/" data-theme-tooltip="Shared code" aria-label="Shared code"><span>&lt;/&gt;</span><b>Shared code</b></a>
         <button type="button" class="ide-nav-item active" data-view="sqlplus" data-theme-tooltip="SQLCL" aria-label="SQLCL"><span>›_</span><b>SQLCL</b></button>
         <button type="button" class="ide-nav-item" data-view="compiler" data-theme-tooltip="SQL WorkSheet" aria-label="SQL WorkSheet"><span>▤</span><b>SQL WorkSheet</b></button>
         <button type="button" class="ide-nav-item" data-view="history" data-theme-tooltip="History" aria-label="History"><span>◷</span><b>History</b></button>
+        <a class="ide-nav-item" href="/compiler/file-checker/" data-theme-tooltip="File checker" aria-label="File checker"><span>▧</span><b>File checker</b></a>
+        <a class="ide-nav-item" href="/compiler/shared-code/" data-theme-tooltip="Shared code" aria-label="Shared code"><span>&lt;/&gt;</span><b>Shared code</b></a>
         {% if is_teacher or is_student %}<a class="ide-nav-item" href="/portal/daily-tasks/" data-theme-tooltip="Daily Task" aria-label="Daily Task"><span>☷</span><b>Daily Task</b></a>
         <a class="ide-nav-item" href="/portal/tests/" data-theme-tooltip="Test" aria-label="Test"><span>▣</span><b>Test</b></a>{% endif %}
         <button type="button" class="ide-nav-item" data-view="settings" data-theme-tooltip="Settings" aria-label="Settings"><span>⚙</span><b>Settings</b></button>

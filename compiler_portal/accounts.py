@@ -72,7 +72,7 @@ def register(request):
                     token=signing.dumps({'user':user.pk,'email':user.email},salt=ACTIVATION_SALT)
                     url=request.build_absolute_uri(reverse('compiler_activate',args=[token]))
                     send_mail('Verify your Online Compiler account','Verify your email to activate your portal account:\n\n'+url+'\n\nThis link expires in 24 hours.',settings.DEFAULT_FROM_EMAIL,[user.email],fail_silently=False)
-                return render(request,'compiler_account_notice.html',{'heading':'Check your email','notice':'Open the verification link we sent to activate your account. The link expires in 24 hours.'})
+                return render(request,'compiler_account_notice.html',{'heading':'Account created','notice':'Your account was created successfully and is awaiting email verification. Open the verification link we sent to activate your account before signing in. The link expires in 24 hours.'})
             except IntegrityError:
                 form.add_error(None,'An account with these details already exists. Sign in or reset your password.')
             except RuntimeError:

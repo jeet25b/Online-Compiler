@@ -3,7 +3,6 @@
 {% block main_class %}tool-main{% endblock %}
 {% block title %}{% block page_title %}Online Compiler{% endblock %}{% endblock %}
 {% block content %}
-<nav class="tool-links" aria-label="Compiler tools"><a href="/oracle-sql/">SQL/PLSQL compiler</a><a href="/compiler/file-checker/" {% if request.path == '/compiler/file-checker/' %}aria-current="page"{% endif %}>File checker</a><a href="/compiler/shared-code/" {% if request.path == '/compiler/shared-code/' %}aria-current="page"{% endif %}>Shared code</a><a href="/accounts/password/">Change password</a></nav>
 <h1>{% block page_heading %}Online Compiler{% endblock %}</h1><p>{% block page_intro %}{% endblock %}</p>
 {% block dashboard_content %}{% endblock %}
 {% endblock %}
