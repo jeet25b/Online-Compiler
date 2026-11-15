@@ -1,0 +1,44 @@
+from .settings import *
+from django.core.exceptions import ImproperlyConfigured
+
+ROOT_URLCONF = 'oraplay.urls'
+LOGIN_URL = '/accounts/login/'
+LOGIN_REDIRECT_URL = '/oracle-sql/'
+LOGOUT_REDIRECT_URL = '/accounts/login/'
+ALLOWED_HOSTS = [v.strip() for v in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if v.strip()]
+CSRF_TRUSTED_ORIGINS = [v.strip() for v in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if v.strip()]
+MIDDLEWARE = [
+    'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
+    'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.common.CommonMiddleware',
+    'django.middleware.csrf.CsrfViewMiddleware',
+    'django.contrib.auth.middleware.AuthenticationMiddleware',
+    "workbench.tab_auth.CompilerTabMiddleware",
+    'compiler_portal.security.CompilerSecurityMiddleware',
+    'django.contrib.messages.middleware.MessageMiddleware',
+    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'workbench.password_privacy.PasswordPrivacyMiddleware',
+]
+# This database stores portal metadata only. Learner SQL always uses Oracle.
+DATA_DIR = Path(os.environ.get('COMPILER_DATA_DIR', str(BASE_DIR / 'runtime')))
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': DATA_DIR / 'portal.sqlite3'}}
+MEDIA_ROOT = DATA_DIR / 'media'
+PASSWORD_HASHERS = ['django.contrib.auth.hashers.Argon2PasswordHasher', 'django.contrib.auth.hashers.PBKDF2PasswordHasher']
+SESSION_COOKIE_NAME = 'compiler_session'
+SESSION_COOKIE_AGE = 60 * 60
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = WORKBENCH_PRODUCTION
+SECURE_SSL_REDIRECT = WORKBENCH_PRODUCTION
+SECURE_HSTS_SECONDS = 0
+if os.environ.get('TRUST_PROXY_HTTPS', 'false').lower() == 'true':
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+if WORKBENCH_PRODUCTION and len(DB_CREDENTIALS_ENCRYPTION_KEY) < 32:
+    raise ImproperlyConfigured('Set a separate DB_CREDENTIALS_ENCRYPTION_KEY of at least 32 characters.')
+
+if WORKBENCH_PRODUCTION and len(SECRET_KEY) < 50:
+    raise ImproperlyConfigured('Use a random DJANGO_SECRET_KEY of at least 50 characters.')
+
+COMPILER_TAB_LOGIN_URL = '/accounts/login/'

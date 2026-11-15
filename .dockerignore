@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+runtime
+media
+sql-files
+__pycache__
+.venv
+*.log
+*.key
+*.pem

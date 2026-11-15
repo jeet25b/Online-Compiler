@@ -1,0 +1,4 @@
+/* Quiet, shared interaction feedback. Selected states remain controlled by theme tokens. */
+:is(button,a,[role="button"],summary){transition:background-color .14s ease,border-color .14s ease,color .14s ease;transform-style:flat}
+:is(button,a,[role="button"],summary):hover{transform:none}
+@media(prefers-reduced-motion:reduce){:is(button,a,[role="button"],summary){transition:none!important}}

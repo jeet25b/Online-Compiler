@@ -1,0 +1,324 @@
+/* Shared controls for every current and future single-choice dropdown. */
+/* Shared dialog actions; legacy aliases also cover already-loaded compiler scripts. */
+:root[data-theme] .oracle-ide-page :is(.help-dialog,.teacher-permission-dialog) {
+  box-sizing:border-box;
+  width:min(520px,calc(100% - 32px));
+  max-height:calc(100vh - 32px);
+  margin:auto;
+  padding:24px;
+  overflow:auto;
+  border:1px solid var(--ide-border);
+  border-radius:16px;
+  background:var(--ide-panel);
+  color:var(--ide-text);
+  font:inherit;
+  box-shadow:var(--ide-shadow);
+  scrollbar-color:var(--ide-muted) var(--ide-panel);
+}
+:root[data-theme] .oracle-ide-page :is(.help-dialog,.teacher-permission-dialog)::backdrop {
+  background:color-mix(in srgb,var(--ide-bg) 65%,transparent);
+}
+.oracle-ide-page :is(.help-dialog,.teacher-permission-dialog) h2 {margin:0;font-size:20px;line-height:1.3;color:var(--ide-text)}
+.oracle-ide-page :is(.help-dialog,.teacher-permission-dialog) .dialog-note {margin:16px 0 22px;color:var(--ide-muted);font-size:13px;line-height:1.6}
+.oracle-ide-page :is(.help-dialog,.teacher-permission-dialog) :is(.dialog-actions,.profile-form-actions) {display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+:is(.dashboard-page,.oracle-ide-page) .theme-button,
+.oracle-ide-page .help-dialog :is(.register-cancel,.submit-button) {
+  width:auto;
+  margin:0;
+  padding:10px 16px;
+  border:1px solid var(--ide-border,var(--border));
+  border-radius:9px;
+  background:var(--ide-panel-2,var(--surface-2));
+  color:var(--ide-text,var(--text));
+  font:600 13px/1.4 "DM Sans","Segoe UI",sans-serif;
+  cursor:pointer;
+  transition:background-color .14s ease,border-color .14s ease,box-shadow .14s ease;
+}
+:is(.dashboard-page,.oracle-ide-page) .theme-button-primary,
+.oracle-ide-page .help-dialog .submit-button {
+  border-color:var(--accent-strong);
+  background:var(--accent-strong);
+  color:var(--on-accent);
+}
+:is(.dashboard-page,.oracle-ide-page) .theme-button:not(:disabled):is(:hover,:focus-visible),
+.oracle-ide-page .help-dialog .register-cancel:not(:disabled):is(:hover,:focus-visible) {
+  background:color-mix(in srgb,var(--accent-strong) 8%,var(--ide-panel-2,var(--surface-2)));
+  color:var(--ide-text,var(--text));
+  border-color:var(--accent-strong);
+}
+:is(.dashboard-page,.oracle-ide-page) .theme-button-primary:not(:disabled):is(:hover,:focus-visible),
+.oracle-ide-page .help-dialog .submit-button:not(:disabled):is(:hover,:focus-visible) {
+  background:var(--accent-strong);
+  color:var(--on-accent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent-strong) 18%,transparent);
+}
+:is(.dashboard-page,.oracle-ide-page) .theme-button:focus-visible,
+.oracle-ide-page .help-dialog :is(.register-cancel,.submit-button):focus-visible {outline:2px solid var(--accent-strong);outline-offset:3px}
+:is(.dashboard-page,.oracle-ide-page) .theme-button:disabled,
+.oracle-ide-page .help-dialog :is(.register-cancel,.submit-button):disabled {background:var(--ide-panel-2,var(--surface-2));color:var(--ide-muted,var(--muted));border-color:var(--ide-border,var(--border));cursor:not-allowed}
+.oracle-ide-page .ide-connection .compiler-lab-context[hidden] {
+  display:none!important;
+}
+.oracle-ide-page .compiler-lab-context .theme-select {
+  width:195px;
+  max-width:195px;
+  min-width:0;
+}
+.oracle-ide-page .compiler-lab-context .theme-select-trigger {
+  background:var(--ide-panel-2);
+  color:var(--ide-text);
+  border-color:var(--ide-border);
+}
+/* Native upload buttons share the portal palette, including newly added forms. */
+.dashboard-page .daily-field:has(input[type="checkbox"]) {
+  grid-template-columns:auto 1fr;
+  align-items:center;
+  justify-items:start;
+}
+.dashboard-page .daily-field input[type="checkbox"] { margin:0; }
+.dashboard-page .daily-button:not(:disabled):is(:hover,:focus-visible) {
+  background:var(--accent-strong);
+  color:var(--on-accent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent-strong) 18%,transparent);
+  filter:none;
+}
+.dashboard-page input[type="file"] {
+  --upload-surface:var(--surface-2);
+  --upload-text:var(--text);
+  --upload-muted:var(--muted);
+  --upload-border:var(--border);
+  --upload-accent:var(--accent-strong);
+}
+.oracle-ide-page input[type="file"] {
+  --upload-surface:var(--ide-panel-2);
+  --upload-text:var(--ide-text);
+  --upload-muted:var(--ide-muted);
+  --upload-border:var(--ide-border);
+  --upload-accent:var(--ide-accent);
+}
+:is(.dashboard-page,.oracle-ide-page) input[type="file"]::file-selector-button {
+  margin-inline-end:12px;
+  padding:8px 12px;
+  border:1px solid var(--upload-border);
+  border-radius:8px;
+  background:var(--upload-surface);
+  color:var(--upload-text);
+  font:inherit;
+  font-weight:600;
+  cursor:pointer;
+  transition:background-color .14s ease,border-color .14s ease;
+}
+:is(.dashboard-page,.oracle-ide-page) input[type="file"]:not(:disabled):is(:hover,:focus-visible)::file-selector-button {
+  background:color-mix(in srgb,var(--upload-accent) 8%,var(--upload-surface));
+  color:var(--upload-text);
+  border-color:var(--upload-accent);
+}
+:is(.dashboard-page,.oracle-ide-page) input[type="file"]:focus-visible {
+  outline:2px solid var(--upload-accent);
+  outline-offset:2px;
+}
+:is(.dashboard-page,.oracle-ide-page) input[type="file"]:disabled::file-selector-button {
+  background:var(--upload-surface);
+  color:var(--upload-muted);
+  border-color:var(--upload-border);
+  cursor:not-allowed;
+}
+:root[data-theme="dark"]{color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+
+.theme-select{
+  position:relative;
+  display:inline-block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  vertical-align:middle;
+  box-sizing:border-box;
+}
+.theme-select select.theme-select-native{
+  position:absolute!important;
+  width:1px!important;
+  height:1px!important;
+  min-width:0!important;
+  padding:0!important;
+  margin:-1px!important;
+  overflow:hidden!important;
+  clip:rect(0,0,0,0)!important;
+  white-space:nowrap!important;
+  border:0!important;
+}
+.theme-select-trigger{
+  width:100%;
+  min-width:0;
+  min-height:36px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:0 11px;
+  border:1px solid var(--ide-border,var(--line,#cbd6e4));
+  border-radius:9px;
+  background:var(--ide-panel-2,var(--paper,#f5f8fc));
+  color:var(--ide-text,var(--ink,#18263a));
+  font:500 12px/1.35 "DM Sans","Segoe UI",system-ui,sans-serif;
+  text-align:left;
+  cursor:pointer;
+  box-sizing:border-box;
+  transition:background-color .14s ease,border-color .14s ease,color .14s ease;
+}
+.theme-select-trigger:hover,
+.theme-select-trigger[aria-expanded="true"]{
+  border-color:var(--ide-accent,var(--accent,#6d28d9));
+  background:color-mix(in srgb,var(--ide-accent,var(--accent,#6d28d9)) 8%,var(--ide-panel-2,var(--paper,#f5f8fc)));
+}
+.theme-select-trigger:focus-visible{
+  outline:2px solid var(--ide-accent,var(--accent,#6d28d9));
+  outline-offset:2px;
+}
+.theme-select-trigger:disabled{opacity:.55;cursor:not-allowed}
+:root[data-theme] :is(.dashboard-page,.oracle-ide-page) .theme-select-trigger:not(:disabled):is(:hover,[aria-expanded="true"]){
+  border-color:var(--ide-accent,var(--accent,#6d28d9));
+  background:color-mix(in srgb,var(--ide-accent,var(--accent,#6d28d9)) 8%,var(--ide-panel-2,var(--paper,#f5f8fc)));
+  color:var(--ide-text,var(--ink,#18263a));
+  box-shadow:none;
+  transform:none;
+}
+:root[data-theme] :is(.dashboard-page,.oracle-ide-page) .theme-select-trigger:not(:disabled):focus-visible{
+  outline:2px solid var(--ide-accent,var(--accent,#6d28d9));
+  outline-offset:2px;
+  box-shadow:none;
+  transform:none;
+}
+.theme-select-trigger[aria-invalid="true"]{border-color:var(--status-error,#b4233d)}
+.theme-select-value{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.theme-select-arrow{flex:none;color:var(--ide-muted,var(--muted,#64748b));font-size:12px;line-height:1}
+.theme-select-menu{
+  position:fixed;
+  z-index:2147483000;
+  inset:auto;
+  display:grid;
+  gap:2px;
+  max-height:min(360px,60vh);
+  overflow:auto;
+  overscroll-behavior:contain;
+  padding:5px;
+  border:1px solid var(--ide-border,var(--line,#cbd6e4));
+  border-radius:10px;
+  background:var(--ide-panel,var(--paper,#fff));
+  color:var(--ide-text,var(--ink,#18263a));
+  box-shadow:var(--ide-shadow,0 14px 34px #172b3a28);
+  scrollbar-color:var(--ide-muted,var(--muted,#64748b)) transparent;
+  box-sizing:border-box;
+}
+.theme-select-menu[hidden]{display:none!important}
+.theme-select-option{
+  width:100%;
+  min-height:34px;
+  display:flex;
+  align-items:center;
+  padding:7px 10px;
+  border:1px solid transparent;
+  border-left:3px solid transparent;
+  border-radius:6px;
+  background:transparent;
+  color:var(--ide-text,var(--ink,#18263a));
+  font:500 12px/1.35 "DM Sans","Segoe UI",system-ui,sans-serif;
+  text-align:left;
+  cursor:pointer;
+  box-sizing:border-box;
+}
+.theme-select-option[aria-selected="true"]{
+  border-left-color:var(--ide-accent,var(--accent,#6d28d9));
+  background:color-mix(in srgb,var(--ide-accent,var(--accent,#6d28d9)) 20%,var(--ide-panel,var(--paper,#fff)));
+  color:var(--ide-text,var(--ink,#18263a));
+  font-weight:650;
+}
+.theme-select-option:not(:disabled):hover{
+  border-color:transparent;
+  background:color-mix(in srgb,var(--ide-accent,var(--accent,#6d28d9)) 13%,var(--ide-panel,var(--paper,#fff)));
+  color:var(--ide-text,var(--ink,#18263a));
+}
+.theme-select-option[aria-selected="true"]:not(:disabled):hover{
+  border-left-color:var(--ide-accent,var(--accent,#6d28d9));
+  background:color-mix(in srgb,var(--ide-accent,var(--accent,#6d28d9)) 30%,var(--ide-panel,var(--paper,#fff)));
+}
+.theme-select-option:focus-visible{
+  outline:2px solid var(--ide-accent,var(--accent,#6d28d9));
+  outline-offset:-2px;
+}
+:root[data-theme] :is(.dashboard-page,.oracle-ide-page) .theme-select-option:not(:disabled):hover{
+  border-color:transparent;
+  background:color-mix(in srgb,var(--ide-accent,var(--accent,#6d28d9)) 13%,var(--ide-panel,var(--paper,#fff)));
+  color:var(--ide-text,var(--ink,#18263a));
+  outline:none;
+  box-shadow:none;
+  transform:none;
+}
+:root[data-theme] :is(.dashboard-page,.oracle-ide-page) .theme-select-option[aria-selected="true"]:not(:disabled):hover{
+  border-left-color:var(--ide-accent,var(--accent,#6d28d9));
+  background:color-mix(in srgb,var(--ide-accent,var(--accent,#6d28d9)) 30%,var(--ide-panel,var(--paper,#fff)));
+}
+:root[data-theme] :is(.dashboard-page,.oracle-ide-page) .theme-select-option:not(:disabled):focus-visible{
+  outline:2px solid var(--ide-accent,var(--accent,#6d28d9));
+  outline-offset:-2px;
+  box-shadow:none;
+  transform:none;
+}
+.theme-select-option:disabled{color:var(--ide-muted,var(--muted,#64748b));opacity:.55;cursor:not-allowed}
+.theme-select-error{display:block;margin-top:4px;color:var(--status-error,#b4233d);font:500 11px/1.4 "DM Sans","Segoe UI",system-ui,sans-serif}
+
+/* Shared theme-aware autocomplete menus for search and student pickers. */
+.theme-suggestion-menu{position:fixed;z-index:2147483000;inset:auto;display:grid;gap:3px;max-height:min(320px,55vh);overflow:auto;padding:5px;border:1px solid var(--line,#cbd6e4);border-radius:10px;background:var(--paper,#fff);color:var(--ink,#18263a);box-shadow:0 14px 34px color-mix(in srgb,var(--ink,#18263a) 18%,transparent);overscroll-behavior:contain;scrollbar-color:var(--muted,#64748b) transparent}
+.theme-suggestion-menu[hidden]{display:none!important}
+.theme-suggestion-option{width:100%;display:grid;gap:3px;padding:9px 11px;border:1px solid transparent;border-left:3px solid transparent;border-radius:7px;background:transparent;color:var(--ink,#18263a);font:500 12px/1.35 "DM Sans","Segoe UI",system-ui,sans-serif;text-align:left;cursor:pointer}
+.theme-suggestion-option small{color:var(--muted,#64748b);font:500 11px/1.35 "DM Sans","Segoe UI",system-ui,sans-serif}
+.theme-suggestion-option:hover,.theme-suggestion-option:focus-visible,.theme-suggestion-option[aria-selected="true"]{border-left-color:var(--accent-strong,var(--accent,#6d28d9));background:color-mix(in srgb,var(--accent-strong,var(--accent,#6d28d9)) 13%,var(--paper,#fff));color:var(--ink,#18263a);outline:none}
+.theme-suggestion-option:focus-visible{box-shadow:inset 0 0 0 1px var(--accent-strong,var(--accent,#6d28d9))}
+:root[data-theme] :is(.dashboard-page,.oracle-ide-page) .theme-suggestion-option[aria-selected="true"]{border-left-color:var(--accent-strong,var(--accent,#6d28d9));background:color-mix(in srgb,var(--accent-strong,var(--accent,#6d28d9)) 21%,var(--paper,#fff));font-weight:650}
+:root[data-theme] :is(.dashboard-page,.oracle-ide-page) .theme-suggestion-option:hover,:root[data-theme] :is(.dashboard-page,.oracle-ide-page) .theme-suggestion-option:focus-visible{border-color:transparent;border-left-color:var(--accent-strong,var(--accent,#6d28d9));background:color-mix(in srgb,var(--accent-strong,var(--accent,#6d28d9)) 13%,var(--paper,#fff));color:var(--ink,#18263a);outline:none;box-shadow:none;transform:none}
+:root[data-theme] :is(.dashboard-page,.oracle-ide-page) .theme-suggestion-option[aria-selected="true"]:is(:hover,:focus-visible){background:color-mix(in srgb,var(--accent-strong,var(--accent,#6d28d9)) 30%,var(--paper,#fff));box-shadow:inset 0 0 0 1px var(--accent-strong,var(--accent,#6d28d9))}
+
+
+/* Keep browser-native calendar popups in the same light/dark and accent theme. */
+:is(.dashboard-page,.oracle-ide-page) input[type="date"]{
+  border-color:var(--ide-border,var(--line,#cbd6e4));
+  background:var(--ide-panel-2,var(--paper,#f5f8fc));
+  color:var(--ide-text,var(--ink,#18263a));
+  color-scheme:inherit;
+  accent-color:var(--ide-accent,var(--accent,#6d28d9));
+}
+:is(.dashboard-page,.oracle-ide-page) input[type="date"]:hover{border-color:var(--ide-accent,var(--accent,#6d28d9))}
+:is(.dashboard-page,.oracle-ide-page) input[type="date"]:focus-visible{
+  outline:2px solid var(--ide-accent,var(--accent,#6d28d9));
+  outline-offset:2px;
+}
+:is(.dashboard-page,.oracle-ide-page) input[type="date"]::-webkit-calendar-picker-indicator{
+  cursor:pointer;
+  opacity:.85;
+}
+:is(.dashboard-page,.oracle-ide-page) select[multiple],
+:is(.dashboard-page,.oracle-ide-page) select[size]:not([size="1"]){
+  border-color:var(--ide-border,var(--line,#cbd6e4));
+  border-radius:9px;
+  background:var(--ide-panel,var(--paper,#fff));
+  color:var(--ide-text,var(--ink,#18263a));
+  color-scheme:inherit;
+  accent-color:var(--ide-accent,var(--accent,#6d28d9));
+}
+:is(.dashboard-page,.oracle-ide-page) select[multiple] option,
+:is(.dashboard-page,.oracle-ide-page) select[size]:not([size="1"]) option{
+  background:var(--ide-panel,var(--paper,#fff));
+  color:var(--ide-text,var(--ink,#18263a));
+}
+:is(.dashboard-page,.oracle-ide-page) select[multiple] option:checked,
+:is(.dashboard-page,.oracle-ide-page) select[size]:not([size="1"]) option:checked{
+  background:var(--accent-soft,var(--ide-accent,#6d28d9));
+  color:var(--ide-text,var(--ink,#18263a));
+}
+
+.oracle-ide-page .terminal-execution-time{margin-top:8px;color:var(--ide-muted);font:inherit;font-size:.85em;line-height:1.5}
+
+.theme-select-menu .theme-select-search{position:sticky;top:0;z-index:1;box-sizing:border-box;width:100%;min-height:36px;margin:0 0 5px;padding:8px 10px;border:1px solid var(--ide-border,var(--line));border-radius:7px;background:var(--ide-panel-2,var(--paper));color:var(--ide-text,var(--ink));font:inherit}
+.theme-select-search::placeholder{color:var(--ide-muted,var(--muted));opacity:1}
+.theme-select-search:focus-visible{outline:2px solid var(--ide-accent,var(--accent-strong));outline-offset:-2px}
+.theme-select-menu .theme-select-option[hidden]{display:none!important}
