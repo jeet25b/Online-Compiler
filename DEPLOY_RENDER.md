@@ -106,3 +106,7 @@ For a recovery rehearsal, create a separate EMPTY PostgreSQL database, point DAT
 ## Current state
 
 The code and tests are prepared locally. Neon and Render accounts/projects are not created by this change. No credentials were uploaded, no cloud data was migrated, and no website was deployed.
+
+## Registration, password recovery, Shared Code and File checker
+
+See ACCOUNT_FEATURES.md. Add a private BREVO_API_KEY (or RESEND_API_KEY) and the verified DEFAULT_FROM_EMAIL to enable account emails. No existing security key should be changed. File checker execution additionally requires SQL*Plus and a DBA-installed isolated-schema broker; these are not included in the native Render Python runtime or an ordinary FreeSQL practice account. Shared Code is readable by all portal users and publishable only by superusers.

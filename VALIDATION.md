@@ -15,3 +15,7 @@ Validation: standalone project 15 tests passed; original project 8 tests passed 
 ## Render/Neon durable storage update
 
 Production requires PostgreSQL DATABASE_URL and TLS; it cannot silently use SQLite. Portal metadata and server-saved SQL/media use the database. Encrypted backup/restore regression checks passed locally, including recovered portal password verification and Oracle saved-password decryption. The local suite now has 22 passing tests. Both new migrations applied locally; no pending model migrations. GitHub Actions now includes a PostgreSQL 17 service; that remote job and real Neon/Render end-to-end verification still need to run after pushing. Cloud signup, credentials, data transfer and publishing remain outstanding.
+
+## Account and tool restoration
+
+41 local regression tests passed after adding verified registration, resend verification, single-use password recovery, HTTPS mail transports, credential preservation across portal resets, admin-only publishing, safe code rendering, private checker reports, and tab checks for new routes. New templates compile and inline JavaScript passed Node syntax validation. No pending model migrations were detected. No cloud database, email provider or isolated Oracle sandbox was contacted by these tests. Real email delivery, PostgreSQL CI, native SQL*Plus/broker execution, and browser layout verification remain pending. AccountEmail and EmailBudget use additive migrations; saved credentials are not re-encrypted or removed by this change.

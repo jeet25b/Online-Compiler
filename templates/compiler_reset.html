@@ -1,0 +1,1 @@
+{% extends "compiler_account_base.html" %}{% block content %}<h1>Forgot password?</h1><p>Enter the email associated with your portal account. We will send a single-use reset link.</p><form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Send reset link</button></form><p><a href="{% url 'login' %}">Return to sign in</a></p>{% endblock %}

@@ -1,0 +1,1 @@
+{% extends "compiler_account_base.html" %}{% block content %}<h1>Resend verification email</h1><p>Enter the email you used to register.</p><form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Send verification link</button></form><p><a href="{% url 'login' %}">Return to sign in</a></p>{% endblock %}

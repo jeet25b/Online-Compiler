@@ -1,0 +1,9 @@
+{% extends "compiler_account_base.html" %}
+{% block extra_head %}<link rel="stylesheet" href="/portal/assets/dashboard.css"><style>main.tool-main{box-sizing:border-box;width:min(100%,1200px);padding:24px;background:var(--surface);color:var(--text)}.project-check-tabs{display:flex;flex-wrap:wrap;gap:8px}.project-check-tabs button{width:auto}.project-check-tabs button:hover{background:var(--surface-2);color:var(--text)}.project-check-tabs button.is-active{border-color:var(--accent-strong);box-shadow:inset 0 -3px var(--accent-strong)}.project-runner-card pre,.project-result pre{background:var(--surface-2);color:var(--text)}.project-runner-card button,.project-runner-card input,.project-runner-card select,.project-runner-card textarea{background:var(--surface-2);color:var(--text);border-color:var(--border)}</style>{% endblock %}
+{% block main_class %}tool-main{% endblock %}
+{% block title %}{% block page_title %}Online Compiler{% endblock %}{% endblock %}
+{% block content %}
+<nav class="tool-links" aria-label="Compiler tools"><a href="/oracle-sql/">SQL/PLSQL compiler</a><a href="/compiler/file-checker/" {% if request.path == '/compiler/file-checker/' %}aria-current="page"{% endif %}>File checker</a><a href="/compiler/shared-code/" {% if request.path == '/compiler/shared-code/' %}aria-current="page"{% endif %}>Shared code</a><a href="/accounts/password/">Change password</a></nav>
+<h1>{% block page_heading %}Online Compiler{% endblock %}</h1><p>{% block page_intro %}{% endblock %}</p>
+{% block dashboard_content %}{% endblock %}
+{% endblock %}

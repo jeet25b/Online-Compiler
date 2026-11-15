@@ -2,7 +2,25 @@ from django.urls import path, re_path
 from workbench import views, portal_views
 from compiler_portal import views as compiler
 from compiler_portal import files as saved_files
+from compiler_portal import accounts, sharing, checker
+from workbench import project_runner
+from django.contrib.auth import views as auth_views
 urlpatterns = [
+    path('compiler/shared-code/',sharing.shared_code,name='compiler_shared_page'),
+    path('compiler/file-checker/',checker.page,name='compiler_file_checker'),
+    path('api/teacher/project-runs',checker.start,name='project_start'),
+    path('api/teacher/project-runs/config',checker.configure,name='project_runner_configure'),
+    path('api/teacher/project-runs/capacity',checker.capacity,name='project_runner_capacity'),
+    path('api/teacher/project-runs/<int:run_id>/resume',project_runner.project_resume,name='project_resume'),
+    path('api/teacher/project-runs/<int:run_id>',project_runner.project_run_detail,name='project_run_detail'),
+    path('api/teacher/project-reports',project_runner.project_reports,name='project_reports'),
+    path('accounts/resend-verification/',accounts.resend_activation,name='compiler_resend_activation'),
+    path('accounts/register/', accounts.register, name='compiler_register'),
+    path('accounts/activate/<str:token>/', accounts.activate, name='compiler_activate'),
+    path('accounts/password-reset/', accounts.CompilerReset.as_view(), name='password_reset'),
+    path('accounts/password-reset/sent/', auth_views.PasswordResetDoneView.as_view(template_name='compiler_account_notice.html', extra_context={'heading':'Check your email','notice':'If an active account matches your email, a password reset link has been sent.'}), name='password_reset_done'),
+    path('accounts/reset/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(template_name='compiler_reset_confirm.html',success_url='/accounts/password-reset/complete/'), name='password_reset_confirm'),
+    path('accounts/password-reset/complete/', auth_views.PasswordResetCompleteView.as_view(template_name='compiler_account_notice.html',extra_context={'heading':'Password updated','notice':'Sign in with your new portal password.'}), name='password_reset_complete'),
     path('', compiler.home, name='home'),
     path('portal/', compiler.home, name='portal_home'),
     path('accounts/login/', compiler.CompilerLogin.as_view(), name='login'),
@@ -16,7 +34,7 @@ urlpatterns = [
     path("portal/assets/<str:asset>", portal_views.portal_asset, name="portal_asset"),
     path("api/compiler/history", views.compiler_history, name="compiler_history"),
     path("api/compiler/settings", views.compiler_settings, name="compiler_settings"),
-    path("api/compiler/shared-code", views.compiler_shared_code, name="compiler_shared_code"),
+    path("api/compiler/shared-code", sharing.shared_api, name="compiler_shared_code"),
     path("api/compiler/history/clear", views.compiler_history_clear_scope, name="compiler_history_clear_scope"),
     path("api/compiler/history/<int:history_id>", views.compiler_history_item, name="compiler_history_item"),
     path("api/portal/preferences", portal_views.portal_preferences, name="portal_preferences"),

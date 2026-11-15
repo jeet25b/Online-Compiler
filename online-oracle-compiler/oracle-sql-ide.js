@@ -1852,11 +1852,20 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
     try { return await reconnectPromise; } finally { reconnectPromise=null; }
   }
   let statusRequest = null;
+  let portalStatusExpired = false;
   async function refreshStatus() {
+    if (portalStatusExpired) return null;
     if (statusRequest) return statusRequest;
     statusRequest = (async () => {
       try {
         const response=await fetch('/api/status',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});
+        if (response.status === 401) {
+          portalStatusExpired = true;
+          setStatus(false, 'Portal session expired · sign in again');
+          // Re-enter the tab gate once; it resets stale authentication safely.
+          window.location.replace('/oracle-sql/');
+          return null;
+        }
         if (!response.ok) { showConnectionProblem('Workbench status request failed (HTTP ' + response.status + ')', true); return null; }
         const data=await response.json();
         sessionUI?.setDetails(data);
@@ -3864,7 +3873,7 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
   try {
     const saved = Number(localStorage.getItem(`${settingPrefix}font`));
     if (Number.isFinite(saved) && saved >= 10 && saved <= 36) terminalFontSize = saved;
-    const iconNav = localStorage.getItem(`${settingPrefix}icon-nav`) === 'true';
+    const iconNav = localStorage.getItem(`${settingPrefix}icon-nav`) !== 'false';
     const defaultFullscreen = localStorage.getItem(`${settingPrefix}default-fullscreen`) === 'true';
     $('#iconNavigation').checked = iconNav;
     $('#defaultFullscreen').checked = defaultFullscreen;

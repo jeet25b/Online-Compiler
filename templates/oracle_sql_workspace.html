@@ -31,7 +31,7 @@
   <script src="/portal/assets/workspace-ui.js?v=20261114-action-message-focus" defer></script>
   <link rel="stylesheet" href="/portal/assets/history-sql.css?v=20261110-history-renderer">
   <script src="/portal/assets/history-sql.js?v=20261110-history-renderer" defer></script>
-  <script src="/portal/assets/oracle-sql-ide.js?v=20261114-fullscreen-theme" defer></script>
+  <script src="/portal/assets/oracle-sql-ide.js?v=20261115-collapsed-sidebar" defer></script>
 
 <style>
   /* Executive Oracle SQLCL Terminal Redesign */
@@ -555,7 +555,7 @@
 </head>
 
 <body class="oracle-ide-page professional-ui" data-user-id="{{ request.user.pk }}" data-login-id="{{ request.user.last_login|date:'U.u' }}" data-teacher="{{ is_teacher|yesno:'true,false' }}" data-student="{{ is_student|yesno:'true,false' }}" data-can-manage-compiler-tabs="{{ can_manage_compiler_tabs|yesno:'true,false' }}">
-  <div class="ide-shell" id="ideShell">
+  <div class="ide-shell icon-nav-left" id="ideShell">
     <header class="ide-topbar" id="ideTopbar">
       <a class="ide-brand" href="/online-compiler" aria-label="Back to compiler selection"><span class="brand-mark">O</span><span><strong>ONLINE ORACLE COMPILER</strong><small>CONNECT · WRITE · EXECUTE</small><small class="brand-database">ORACLE DATABASE</small></span></a>
       <div class="ide-connection"><i id="connectionDot" class="connection-dot"></i><span id="connectionLabel">Not connected</span><span class="connection-service" id="connectionService">Oracle Database</span><button class="ide-connect-button" id="openConnection" type="button">Connect</button></div>
@@ -584,6 +584,8 @@
 
     <div class="ide-workspace" id="ideWorkspace">
       <nav class="ide-nav" id="ideNav" aria-label="Compiler sections">
+        <a class="ide-nav-item" href="/compiler/file-checker/" data-theme-tooltip="File checker" aria-label="File checker"><span>▧</span><b>File checker</b></a>
+        <a class="ide-nav-item" href="/compiler/shared-code/" data-theme-tooltip="Shared code" aria-label="Shared code"><span>&lt;/&gt;</span><b>Shared code</b></a>
         <button type="button" class="ide-nav-item active" data-view="sqlplus" data-theme-tooltip="SQLCL" aria-label="SQLCL"><span>›_</span><b>SQLCL</b></button>
         <button type="button" class="ide-nav-item" data-view="compiler" data-theme-tooltip="SQL WorkSheet" aria-label="SQL WorkSheet"><span>▤</span><b>SQL WorkSheet</b></button>
         <button type="button" class="ide-nav-item" data-view="history" data-theme-tooltip="History" aria-label="History"><span>◷</span><b>History</b></button>
@@ -592,7 +594,7 @@
         <button type="button" class="ide-nav-item" data-view="settings" data-theme-tooltip="Settings" aria-label="Settings"><span>⚙</span><b>Settings</b></button>
         {% if is_teacher %}<a class="ide-nav-item" href="/portal/teacher/remote-code/" data-theme-tooltip="Remote code" aria-label="Remote code"><span>&lt;/&gt;</span><b>Remote code</b></a>{% endif %}
         {% if is_student %}<button type="button" class="ide-nav-item" data-view="sharedCode" data-theme-tooltip="Shared code" aria-label="Shared code"><span>&lt;/&gt;</span><b>Shared code</b></button>{% endif %}
-        <span class="ide-nav-spacer"></span><button type="button" class="ide-nav-fullscreen" id="navFullscreenBtn" data-theme-tooltip="Maximize workspace" aria-label="Maximize workspace">⛶</button><button type="button" class="ide-nav-collapse" id="navModeBtn" data-theme-tooltip="Collapse navigation" aria-label="Collapse navigation">⇤</button>
+        <span class="ide-nav-spacer"></span><button type="button" class="ide-nav-fullscreen" id="navFullscreenBtn" data-theme-tooltip="Maximize workspace" aria-label="Maximize workspace">⛶</button><button type="button" class="ide-nav-collapse" id="navModeBtn" data-theme-tooltip="Expand navigation labels" aria-label="Expand navigation labels">⇥</button>
       </nav>
 
       <main class="ide-main" id="ideMain">

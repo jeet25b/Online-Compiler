@@ -56,3 +56,11 @@ if WORKBENCH_PRODUCTION and len(SECRET_KEY) < 50:
     raise ImproperlyConfigured('Use a random DJANGO_SECRET_KEY of at least 50 characters.')
 
 COMPILER_TAB_LOGIN_URL = '/accounts/login/'
+
+# HTTPS transactional mail for verified signup and single-use password recovery.
+EMAIL_BACKEND = 'compiler_portal.email_backend.HttpsEmailBackend'
+RESEND_API_KEY = os.environ.get('RESEND_API_KEY','')
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL','')
+PASSWORD_RESET_TIMEOUT = 3600
+
+BREVO_API_KEY = os.environ.get('BREVO_API_KEY','')

@@ -7,7 +7,7 @@ from django.shortcuts import redirect
 
 HEADER = 'X-Compiler-Tab'
 TOKEN_KEY = 'compiler_tab_hash'
-COMPILER_PAGES = {'/oracle-sql/', '/oraclesql/workspace/', '/online-compiler', '/online-compiler/', '/oraclesql/'}
+COMPILER_PAGES = {'/oracle-sql/', '/oraclesql/workspace/', '/online-compiler', '/online-compiler/', '/oraclesql/', '/compiler/file-checker/', '/compiler/shared-code/'}
 LOGIN_PATHS = {'/api/portal/login', '/accounts/login/', '/admin/login/'}
 
 def digest(value):
@@ -52,7 +52,7 @@ class CompilerTabMiddleware:
             return response
         was_authenticated = request.user.is_authenticated
         page = request.path in COMPILER_PAGES
-        api = request.path.startswith('/api/compiler/') or request.path in {'/api/connect', '/api/connect-saved', '/api/disconnect', '/api/status', '/api/execute', '/api/explain', '/api/objects', '/api/files'} or request.path.startswith(('/api/objects/', '/api/files/'))
+        api = request.path.startswith(('/api/compiler/', '/api/teacher/project-')) or request.path in {'/api/connect', '/api/connect-saved', '/api/disconnect', '/api/status', '/api/execute', '/api/explain', '/api/objects', '/api/files'} or request.path.startswith(('/api/objects/', '/api/files/'))
         supplied = request.headers.get(HEADER, '')
         valid = bool(digest(supplied) and digest(supplied) == request.session.get(TOKEN_KEY))
         if page and not was_authenticated:
