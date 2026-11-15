@@ -8,3 +8,26 @@ body:has(main.tool-main)>.ide-topbar{box-sizing:border-box;width:100%;display:fl
 @media(max-width:1100px){body:has(main.tool-main)>.ide-topbar{flex-wrap:wrap;gap:16px}.ide-header-controls{flex-wrap:wrap}.ide-connection{flex:1}}@media(max-width:650px){.ide-header-controls{margin-left:0;width:100%;gap:6px}.ide-brand strong{font-size:12px}.ide-topbar button,.ide-topbar .ide-back-link,.compiler-header-menu>summary{padding:10px}.ide-connection{flex-basis:100%}}
 
 main.tool-main:has(.compiler-tools-layout){width:100%;padding:0;overflow:hidden}.compiler-tools-layout{display:flex;min-height:calc(100vh - 150px)}.compiler-tools-sidebar{display:flex;flex-direction:column;align-items:center;gap:14px;width:84px;flex:none;padding:18px 10px;border-right:1px solid var(--border);background:var(--surface);color:var(--text);box-sizing:border-box}.compiler-tools-sidebar a,.compiler-tools-sidebar button{display:flex;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;width:58px;min-height:54px;margin:0;padding:12px;border:1px solid transparent;border-radius:13px;background:transparent;color:var(--muted);text-decoration:none;font:18px system-ui;cursor:pointer}.compiler-tools-sidebar b{display:none;font:13px system-ui}.compiler-tools-sidebar a:hover,.compiler-tools-sidebar button:hover{background:var(--surface-2);color:var(--text);border-color:var(--border)}.compiler-tools-sidebar a[aria-current=page]{background:color-mix(in srgb,var(--accent-strong) 24%,var(--surface));color:var(--accent-strong);border-color:var(--accent-strong);box-shadow:inset 3px 0 var(--accent-strong)}.compiler-tools-sidebar :is(a,button):focus-visible{outline:2px solid var(--accent-strong);outline-offset:2px}.compiler-tools-sidebar-spacer{flex:1;min-height:40px}.compiler-tools-sidebar button{border-color:var(--border)}.compiler-tools-content{flex:1;min-width:0;padding:24px}.compiler-tools-sidebar.expanded{width:220px;align-items:stretch}.compiler-tools-sidebar.expanded a,.compiler-tools-sidebar.expanded button{width:100%;justify-content:flex-start}.compiler-tools-sidebar.expanded b{display:block}@media(max-width:600px){.compiler-tools-sidebar{width:62px;padding:14px 5px;gap:8px}.compiler-tools-sidebar a,.compiler-tools-sidebar button{width:48px;min-height:48px}.compiler-tools-content{padding:14px}.compiler-tools-sidebar.expanded{width:170px}}
+
+/* Match the SQLCL header's dimensions and connection grid on every tool page. */
+body.account-page:has(main.tool-main){padding-inline:clamp(16px,4vw,56px)}
+body.account-page:has(main.tool-main)>.ide-topbar{max-width:none;min-height:88px;height:auto;padding:16px 0;gap:24px;flex-wrap:wrap}
+.account-page .ide-topbar .ide-brand{min-width:220px;flex:0 0 auto;gap:12px}
+.account-page .ide-topbar .brand-mark{width:38px;height:38px;border-radius:12px;font-size:19px;font-weight:700}
+.account-page .ide-topbar .ide-brand strong{font-size:13px;letter-spacing:1px}
+.account-page .ide-topbar .ide-brand small{margin-top:5px;font-size:9px;letter-spacing:1.5px;color:var(--accent-strong)}
+.account-page .ide-topbar .ide-brand .brand-database{font-size:8px;color:var(--text)}
+.account-page .ide-topbar>.ide-connection{display:grid;flex:1 1 180px;min-width:0;max-width:440px;grid-template-columns:8px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:9px;row-gap:2px;align-items:center;font-size:12px}
+.account-page .ide-connection>.connection-dot{grid-column:1;grid-row:1 / span 2;width:8px;height:8px}
+.account-page .ide-connection>#connectionLabel{grid-column:2;grid-row:1}
+.account-page .ide-connection>.connection-service{grid-column:2 / -1;grid-row:2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;min-width:0;margin:0;padding:0}
+.account-page .ide-connection>#openConnection{grid-column:3;grid-row:1;width:auto;min-width:104px;min-height:0;height:36px;padding:0 14px;font-size:12px}
+.account-page .ide-connection:has(.connected) #connectionLabel{color:var(--status-success)}
+.account-page .ide-connection .connection-dot.connected{background:var(--status-success)}
+.account-page .ide-header-controls{gap:9px}
+.account-page .ide-header-controls>.compiler-header-fullscreen{width:38px;height:38px;min-height:0;padding:0;font-size:18px}
+.account-page .ide-topbar .compiler-header-menu>summary{height:38px;padding:9px 13px;font-size:12px}
+.account-page .ide-header-controls>.ide-back-link{padding:9px 12px;font-size:12px}
+.account-page .ide-topbar .avatar-button{width:36px;height:36px;background:#b9f3df;color:#155943}
+@media(max-width:1100px){body.account-page:has(main.tool-main)>.ide-topbar{gap:14px}.account-page .ide-topbar .ide-brand{min-width:190px}.account-page .ide-topbar .ide-brand strong{font-size:11px}}
+@media(max-width:760px){body.account-page:has(main.tool-main){padding-inline:9px}body.account-page:has(main.tool-main)>.ide-topbar{gap:10px;padding:12px 0}.account-page .ide-topbar .ide-brand{flex:1;min-width:180px}.account-page .ide-topbar>.ide-connection{order:3;flex:1 1 100%;max-width:none;padding-top:8px;border-top:1px solid var(--border)}.account-page .ide-header-controls{flex:1 1 100%;margin-left:0;justify-content:flex-start;gap:7px;flex-wrap:wrap}}

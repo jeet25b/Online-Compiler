@@ -26,6 +26,9 @@ BOOT = r"""<script>
 })();
 </script>"""
 
+
+LOADING_SHELL = r"""<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Opening workspace · Online Compiler</title>""" + "<script>try{document.documentElement.dataset.theme=localStorage.getItem('ooc-color-mode')==='light'?'light':'dark';}catch{document.documentElement.dataset.theme='dark';}</script><style>html{background:#0b1220;color:#e8eef8;color-scheme:dark}html[data-theme=light]{background:#f7f9fc;color:#172033;color-scheme:light}body{background:inherit}html[data-theme=dark]{--surface:#0b1220;--surface-2:#131f30;--text:#e8eef8;--muted:#9caec4;--border:#2a3b52}html[data-theme=light]{--surface:#fff;--surface-2:#f3f6fb;--text:#172033;--muted:#52647a;--border:#d9e1ec}</style>" + r"""<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:14px/1.6 system-ui;background:var(--surface);color:var(--text)}.page-loading{display:flex;align-items:center;gap:14px;padding:24px}.page-loading-mark{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--border);border-radius:13px;font-size:22px}.page-loading strong{display:block;font-size:14px}.page-loading p{margin:2px 0;color:var(--muted);font-size:13px}</style></head><body><div class="page-loading" role="status" aria-live="polite"><span class="page-loading-mark" aria-hidden="true">O</span><div><strong>Online Oracle Compiler</strong><p>Opening your workspace…</p></div></div></body></html>"""
+
 class CompilerTabMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
@@ -65,7 +68,7 @@ class CompilerTabMiddleware:
             # Navigation cannot attach a custom header. Bootstrap from tab-only
             # storage before returning any authenticated compiler document.
             script = r"""<script>(async()=>{try{const token=sessionStorage.getItem('compiler-tab-key-v1');if(token){const response=await fetch(location.href,{headers:{'X-Compiler-Tab':token},cache:'no-store'});if(response.ok&&response.headers.get('X-Compiler-Tab-Verified')==='1'){const html=await response.text();document.open();document.write(html);document.close();return;}}}catch(error){}try{const ended=await fetch('/compiler-tab/end',{method:'POST',credentials:'same-origin'});if(!ended.ok)throw new Error('Session reset failed');location.replace(LOGIN);}catch(error){document.body.textContent='Unable to verify your session. Check your connection, then refresh this page.';}})();</script>""".replace('LOGIN',repr(login))
-            response = HttpResponse('<!doctype html><meta charset="utf-8"><title>Verify compiler session</title>'+script)
+            response = HttpResponse(LOADING_SHELL.replace('</body>',script+'</body>'))
             response['Cache-Control'] = 'no-store'
             return response
         response = self.get_response(request)

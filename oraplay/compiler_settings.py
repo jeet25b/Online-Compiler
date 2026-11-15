@@ -80,3 +80,6 @@ if ACCOUNT_EMAIL_PROVIDER == 'gmail_smtp':
     EMAIL_BACKEND = 'compiler_portal.email_backend.GmailSmtpBackend'
 
 AUTHENTICATION_BACKENDS = ['compiler_portal.authentication.IdentifierBackend']
+
+# The History tab reads successful SQL from the connected Oracle schema.
+COMPILER_HISTORY_STORAGE = 'connected-schema'

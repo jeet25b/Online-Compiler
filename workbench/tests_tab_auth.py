@@ -15,7 +15,9 @@ class CompilerTabTests(TestCase):
     def test_cookie_alone_gets_gate_not_compiler(self):
         response=self.client.get('/oracle-sql/')
         self.assertEqual(response.status_code,200)
-        self.assertContains(response,'Verify compiler session')
+        self.assertContains(response,'Opening your workspace')
+        self.assertContains(response,'ooc-color-mode')
+        self.assertContains(response,'role="status"')
         self.assertNotIn('X-Compiler-Tab-Verified',response.headers)
         self.assertNotContains(response,'id="ideShell"')
     def test_tab_key_allows_refresh(self):

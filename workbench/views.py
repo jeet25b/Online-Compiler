@@ -1389,6 +1389,9 @@ def _teacher_student_ids(user):
 def compiler_history(request):
     if not same_origin(request): return json_error("Cross-origin API requests are blocked.", 403)
     if not request.user.is_authenticated: return json_error("Sign in to view SQL history.", 401)
+    if getattr(settings, 'COMPILER_HISTORY_STORAGE', '') == 'connected-schema':
+        from .schema_history_reader import schema_history_response
+        return schema_history_response(request)
     from .models import CompilerQueryHistory, Enrollment, PortalUser
     from .portal_views import _active_portal_role
     role = _active_portal_role(request)
@@ -1509,6 +1512,8 @@ def compiler_history(request):
 @csrf_exempt
 @require_http_methods(["PATCH", "DELETE"])
 def compiler_history_item(request, history_id):
+    if getattr(settings, 'COMPILER_HISTORY_STORAGE', '') == 'connected-schema':
+        return JsonResponse({'error':'Connected-schema history is read-only in the portal.'}, status=403)
     if not same_origin(request): return json_error("Cross-origin API requests are blocked.", 403)
     if not request.user.is_authenticated: return json_error("Sign in to manage SQL history.", 401)
     from .models import CompilerQueryHistory
@@ -1530,6 +1535,8 @@ def compiler_history_item(request, history_id):
 @csrf_exempt
 @require_http_methods(["DELETE"])
 def compiler_history_clear_student(request, student_id):
+    if getattr(settings, 'COMPILER_HISTORY_STORAGE', '') == 'connected-schema':
+        return JsonResponse({'error':'Connected-schema history is read-only in the portal.'}, status=403)
     if not same_origin(request): return json_error("Cross-origin API requests are blocked.", 403)
     if not request.user.is_authenticated: return json_error("Sign in to manage SQL history.", 401)
     from .models import CompilerQueryHistory
@@ -1707,6 +1714,8 @@ def _history_classes(user):
 @csrf_exempt
 @require_http_methods(["DELETE"])
 def compiler_history_clear_scope(request):
+    if getattr(settings, 'COMPILER_HISTORY_STORAGE', '') == 'connected-schema':
+        return JsonResponse({'error':'Connected-schema history is read-only in the portal.'}, status=403)
     if not same_origin(request): return json_error('Cross-origin API requests are blocked.', 403)
     if not request.user.is_authenticated: return json_error('Sign in to manage SQL history.', 401)
     from .models import CompilerQueryHistory, Enrollment
