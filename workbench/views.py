@@ -642,7 +642,10 @@ def connect_saved_oracle(request):
         if not isinstance(selected, int) or isinstance(selected, bool): return json_error("Invalid saved connection.")
         saved = OracleConnectionProfile.objects.filter(owner=request.user, pk=selected).first()
         if not saved: return json_error("Saved connection not found.", 404)
-        response = _open_oracle_session(request, saved.username, saved.get_oracle_password(), saved.connect_string, expose_saved_details=True)
+        password = saved.get_oracle_password()
+        if saved.password_encrypted and not password:
+            return json_error('The saved Oracle password could not be decrypted on this server. Enter your current Oracle password and save the connection again. Ask the administrator to verify the existing encryption-key configuration; do not replace the key.', 400, saved=True, user=saved.username, connectString=saved.connect_string, credentialError='decryption_failed')
+        response = _open_oracle_session(request, saved.username, password, saved.connect_string, expose_saved_details=True)
         if response.status_code < 400:
             request.user.oracle_username = saved.username
             request.user.oracle_password_encrypted = saved.password_encrypted
@@ -661,7 +664,10 @@ def connect_saved_oracle(request):
         existing = current_oracle_session(request, touch=False)
         if existing and existing.get("settings", {}).get("user", "").casefold() == user.casefold() and existing["settings"].get("connectString") == connect_string and any(existing.get(key) for key in ("sqlplus", "editor")):
             return JsonResponse({**existing.get("status", {}), "connected": True, "saved": True, "user": user, "connectString": connect_string})
-        response = _open_oracle_session(request, user, profile.get_oracle_password(), connect_string, expose_saved_details=True)
+        password = profile.get_oracle_password()
+        if profile.oracle_password_encrypted and not password:
+            return json_error('The saved Oracle password could not be decrypted on this server. Enter your current Oracle password and save the connection again. Ask the administrator to verify the existing encryption-key configuration; do not replace the key.', 400, saved=True, user=user, connectString=connect_string, credentialError='decryption_failed')
+        response = _open_oracle_session(request, user, password, connect_string, expose_saved_details=True)
         if response.status_code >= 400:
             try: message = json.loads(response.content).get("error", "Saved Oracle credentials could not connect.")
             except (json.JSONDecodeError, UnicodeDecodeError): message = "Saved Oracle credentials could not connect."

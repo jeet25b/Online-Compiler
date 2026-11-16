@@ -8,11 +8,29 @@
 {% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
 {% endblock %}
 
-{% block nav-global %}{% if user.is_superuser %}<nav aria-label="Database administration"><a href="{% url 'admin_storage_quota' %}" style="color:var(--header-link-color);padding:8px 12px;display:inline-block">Database storage quota</a><a href="{% url 'admin_storage_cleanup' %}" style="color:var(--header-link-color);padding:8px 12px;display:inline-block">Storage cleanup</a></nav>{% endif %}{% endblock %}
+{% block nav-global %}{% if user.is_superuser %}<nav class="admin-storage-links" aria-label="Database administration"><a href="{% url 'admin_storage_quota' %}" style="color:var(--header-link-color);padding:8px 12px;display:inline-block">Database storage quota</a><a href="{% url 'admin_storage_cleanup' %}" style="color:var(--header-link-color);padding:8px 12px;display:inline-block">Storage cleanup</a></nav>{% endif %}{% endblock %}
 
 {% block extrastyle %}
 {{ block.super }}
 <style>
+  /* Branding left, storage tools centered, account controls right. */
+  #header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px 20px}
+  #header #branding{grid-column:1;grid-row:1;min-width:0}
+  #header .admin-storage-links{grid-column:2;grid-row:1;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center;gap:4px}
+  #header #user-tools{grid-column:3;grid-row:1;justify-self:end;text-align:right;margin:0;padding:0;min-width:0}
+  #header #user-tools a{white-space:nowrap}
+  @media(max-width:1200px){
+    #header{grid-template-columns:minmax(0,1fr) auto}
+    #header #user-tools{grid-column:2}
+    #header .admin-storage-links{grid-column:1/-1;grid-row:2;justify-self:center}
+  }
+  @media(max-width:700px){
+    #header{grid-template-columns:minmax(0,1fr);gap:12px}
+    #header #branding{grid-column:1;grid-row:1;justify-self:start}
+    #header #user-tools{grid-column:1;grid-row:2;width:100%;text-align:right}
+    #header .admin-storage-links{grid-column:1;grid-row:3}
+  }
+
   /* One shared scrollbar for every wide Django Admin list. */
   body.change-list.admin-has-bottom-scroll { padding-bottom: 25px; }
   body.change-list.admin-has-bottom-scroll #changelist-form .results { scrollbar-width: none; }
