@@ -856,17 +856,7 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
     const [status, ...serviceParts] = label.split('·');
     $('#connectionLabel').textContent = state === 'connected' ? 'Connected' : status.trim();
     $('#connectionService').textContent = connected && serviceParts.length ? serviceParts.join('·').trim() : 'Oracle Database';
-    const navigatorHeading = $('.navigator-heading');
-    if (navigatorHeading && !$('#collapsedConnectionIndicator')) {
-      const indicator = document.createElement('span');
-      indicator.id = 'collapsedConnectionIndicator'; indicator.className = 'navigator-collapsed-connection';
-      indicator.setAttribute('aria-label', 'Database connection status'); indicator.innerHTML = '<i></i>';
-      navigatorHeading.insertBefore(indicator, $('#collapseNavigator'));
-    }
-    $('#collapsedConnectionIndicator')?.classList.toggle('connected', state === 'connected');
-    $('#collapsedConnectionIndicator')?.classList.toggle('connecting', state === 'connecting');
-    $('#collapsedConnectionIndicator')?.classList.toggle('disconnected', state === 'disconnected');
-    for (const led of [$('#navigatorStatusLed'), $('#terminalLed')]) { led.classList.toggle('online', state === 'connected'); led.classList.toggle('connecting', state === 'connecting'); led.classList.toggle('offline', state === 'disconnected'); }
+    for (const led of [$('#terminalLed')]) { led.classList.toggle('online', state === 'connected'); led.classList.toggle('connecting', state === 'connecting'); led.classList.toggle('offline', state === 'disconnected'); }
     if(state !== 'connected' || !wasConnected) $('#navigatorStatus').textContent = state === 'connecting' ? 'Connecting…' : state === 'connected' ? 'Objects ready' : 'Navigator offline';
     $('#terminalStatus').textContent = state === 'connected' ? 'Connected to Oracle' : state === 'connecting' ? 'Connecting to Oracle…' : 'Awaiting connection';
     const control = $('#openConnection');
@@ -3762,8 +3752,18 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
   fullscreenConnectionButton.className = 'ide-fullscreen-connection';
   fullscreenConnectionButton.hidden = true;
   exitFullscreenButton.before(fullscreenConnectionButton);
+  const fullscreenConnectionIndicator = document.createElement('i');
+  fullscreenConnectionIndicator.className = 'ide-fullscreen-connection-indicator';
+  fullscreenConnectionIndicator.setAttribute('role', 'img');
+  fullscreenConnectionIndicator.hidden = true;
+  fullscreenConnectionButton.before(fullscreenConnectionIndicator);
   const headerConnectionButton = $('#openConnection');
   function syncFullscreenConnection() {
+    const dot = $('#connectionDot');
+    const state = dot.classList.contains('connecting') ? 'connecting' : headerConnectionButton.dataset.connected === 'true' ? 'connected' : 'disconnected';
+    fullscreenConnectionIndicator.dataset.state = state;
+    fullscreenConnectionIndicator.setAttribute('aria-label', 'Database ' + state);
+    fullscreenConnectionIndicator.setAttribute('data-theme-tooltip', 'Database ' + state);
     fullscreenConnectionButton.textContent = headerConnectionButton.textContent;
     fullscreenConnectionButton.disabled = headerConnectionButton.disabled;
     fullscreenConnectionButton.dataset.connected = headerConnectionButton.dataset.connected || 'false';
@@ -3774,6 +3774,7 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
     childList: true, characterData: true, subtree: true, attributes: true,
     attributeFilter: ['disabled', 'data-connected']
   });
+  new MutationObserver(syncFullscreenConnection).observe($('#connectionDot'), { attributes: true, attributeFilter: ['class'] });
   syncFullscreenConnection();
 
   const fullscreenThemeButton=document.createElement('button');
@@ -3796,6 +3797,7 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
     const active = shell.classList.contains('fullscreen-mode');
     exitFullscreenButton.hidden = !active;
     fullscreenConnectionButton.hidden = !active;
+    fullscreenConnectionIndicator.hidden = !active;
     fullscreenThemeButton.hidden = !active;
 
     $('#navFullscreenBtn').title = active ? 'Restore workspace' : 'Maximize workspace';
@@ -3839,10 +3841,6 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
     localStorage.setItem(`${settingPrefix}icon-nav`, String(collapsed));
   });
   $('#collapseNavigator').addEventListener('click', () => {
-    if (!$('#collapsedConnectionIndicator')) {
-      const indicator = document.createElement('span'); indicator.id = 'collapsedConnectionIndicator'; indicator.className = 'navigator-collapsed-connection'; indicator.setAttribute('aria-label', 'Database connection status'); indicator.innerHTML = '<i></i>';
-      $('.navigator-heading')?.insertBefore(indicator, $('#collapseNavigator'));
-    }
     const collapsed = main.classList.toggle('navigator-collapsed');
     $('#collapseNavigator').textContent = collapsed ? '»' : '«';
     $('#collapseNavigator').title = collapsed ? 'Expand navigator' : 'Collapse navigator';
