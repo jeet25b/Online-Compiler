@@ -31,7 +31,7 @@ def visible_codes(user):
 class SharedCodeForm(forms.ModelForm):
     class Meta:
         model=SharedCompilerCode
-        fields=('title','editor_kind','code')
+        fields=('title','code')
         widgets={'code':forms.Textarea(attrs={'rows':12,'spellcheck':'false'})}
     def __init__(self,*args,user=None,**kwargs):
         super().__init__(*args,**kwargs)
@@ -65,6 +65,7 @@ def shared_code(request):
         if form.is_valid():
             code=form.save(commit=False)
             code.created_by=request.user
+            code.editor_kind=SharedCompilerCode.EditorKind.SQLCL
             code.all_students=True
             code.class_section=None
             code.student=None

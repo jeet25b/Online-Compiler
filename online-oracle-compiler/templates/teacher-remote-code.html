@@ -26,7 +26,7 @@
     {% csrf_token %}
     <p class="remote-share-wide">Published code is available to all students.</p>
 <label data-code-audience="class" hidden>Class<select name="code_class_id" disabled><option value="">Choose a class</option>{% for class in remote_code_classes %}<option value="{{ class.id }}">{{ class.course.code }} · {{ class.name }}{% if class.section %} · {{ class.section }}{% endif %}</option>{% endfor %}</select></label>
-    <label>Compiler<select name="editor_kind" required><option value="sqlplus">SQLCL</option><option value="worksheet">SQL WorkSheet</option></select></label>
+
     <label class="remote-share-wide">Title<input name="code_title" maxlength="200" required placeholder="e.g. Employee table practice"></label>
     <label class="remote-share-wide">Code<textarea name="code" rows="8" maxlength="50000" spellcheck="false" required placeholder="Type or paste the code students should review."></textarea></label>
     <div class="remote-share-wide"><button class="dashboard-help-button" type="submit">Share code</button></div>

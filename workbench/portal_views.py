@@ -2464,7 +2464,7 @@ def teacher_remote_code_dashboard(request):
     if request.method == "POST":
         title = str(request.POST.get("code_title", "")).strip()
         code = str(request.POST.get("code", ""))
-        editor_kind = request.POST.get("editor_kind", "")
+        editor_kind = SharedCompilerCode.EditorKind.SQLCL
         # Shared code is always published to every student.
         if not title or len(title) > 200 or not code.strip() or len(code) > 50000:
             share_code_error = "Enter a title and code (up to 50,000 characters)."

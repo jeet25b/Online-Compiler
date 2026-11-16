@@ -33,3 +33,4 @@ class SharingRoleTests(TestCase):
         form=SharedCodeForm(user=self.teacher)
         self.assertNotIn('student',form.fields)
         self.assertNotIn('class_section',form.fields)
+        self.assertNotIn('editor_kind',form.fields)
