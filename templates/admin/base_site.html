@@ -59,6 +59,7 @@
 {% endblock %}
 
 {% block extrahead %}
+{% if request.path == "/admin/login/" %}<script src="/portal/assets/manual-login.js?v=20261116" defer></script>{% endif %}
 {{ block.super }}
 <script>
 document.addEventListener('DOMContentLoaded', () => {

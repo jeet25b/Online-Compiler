@@ -37,8 +37,16 @@ class IdentifierBackend(ModelBackend):
 
 
 class IdentifierLoginForm(AuthenticationForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['username'].widget.attrs.update(autocomplete='off', readonly=True)
+        self.fields['password'].widget.attrs.update(autocomplete='new-password', readonly=True)
+
+    password = forms.CharField(label='Password', strip=False,
+        widget=forms.PasswordInput(attrs={'autocomplete':'new-password','readonly':True}))
+
     username = UsernameField(label='Account ID, email or mobile' , max_length=254,
-        widget=forms.TextInput(attrs={'autofocus': True, 'autocomplete': 'username', 'placeholder': 'Account ID, email, mobile or username'}))
+        widget=forms.TextInput(attrs={'autofocus': True, 'autocomplete': 'off', 'readonly': True, 'placeholder': 'Account ID, email, mobile or username'}))
 
 
 class StudentLoginForm(IdentifierLoginForm):

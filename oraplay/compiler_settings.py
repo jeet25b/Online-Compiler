@@ -84,3 +84,5 @@ AUTHENTICATION_BACKENDS = ['compiler_portal.authentication.IdentifierBackend']
 
 # The History tab reads successful SQL from the connected Oracle schema.
 COMPILER_HISTORY_STORAGE = 'connected-schema'
+
+CSRF_FAILURE_VIEW = 'compiler_portal.csrf.failure'
