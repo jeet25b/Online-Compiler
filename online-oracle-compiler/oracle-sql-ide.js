@@ -783,7 +783,29 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
 
   let navigatorRefreshGeneration = 0;
   let navigatorRefreshBusy = false;
-  async function refreshDatabaseNavigator(plan = null) {
+  let navigatorPendingRefresh = null;
+  let navigatorRefreshTask = null;
+  function refreshDatabaseNavigator(plan = null) {
+    const full = plan?.full === true || !Array.isArray(plan?.names) || plan.names.length === 0;
+    const pending = navigatorPendingRefresh || {full:false, names:[]};
+    const names = [...new Set([...pending.names, ...(Array.isArray(plan?.names) ? plan.names : [])])];
+    navigatorPendingRefresh = {full:full || pending.full || names.length > 64, names};
+    if (navigatorPendingRefresh.full) navigatorPendingRefresh.names = [];
+    if (!navigatorRefreshTask) {
+      navigatorRefreshTask = Promise.resolve().then(async () => {
+        while (navigatorPendingRefresh) {
+          const next = navigatorPendingRefresh;
+          navigatorPendingRefresh = null;
+          await performDatabaseNavigatorRefresh(next);
+        }
+      }).finally(() => {
+        navigatorRefreshTask = null;
+        if (navigatorPendingRefresh) void refreshDatabaseNavigator(navigatorPendingRefresh);
+      });
+    }
+    return navigatorRefreshTask;
+  }
+  async function performDatabaseNavigatorRefresh(plan = null) {
     const overlappingRefresh = navigatorRefreshBusy;
     navigatorRefreshBusy = true;
     const generation = ++navigatorRefreshGeneration;
@@ -826,13 +848,16 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
 
   const connectionChoiceKey = `oracle-connection-choice-${document.body.dataset.userId || 'current'}-${document.body.dataset.loginId || 'current-login'}`;
   let manualOracleDisconnect = false;
+  let oracleStatusGeneration = 0;
   // A fresh page load should always resume or recreate the Oracle session.
   // Manual disconnect only suppresses retries until this page is refreshed.
   try { sessionStorage.removeItem(connectionChoiceKey); } catch {}
   function requireManualConnection() {
+    oracleStatusGeneration++;
     manualOracleDisconnect = true;
   }
   function pauseReconnectUntilRefresh() {
+    oracleStatusGeneration++;
     manualOracleDisconnect = true;
     try { sessionStorage.removeItem(connectionChoiceKey); } catch {}
   }
@@ -845,11 +870,16 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
     badge.setAttribute('aria-label',badge.getAttribute('data-theme-tooltip'));
   }
   function setStatus(connected, label, state) {
+    oracleStatusGeneration++;
     state = state || (connected ? 'connected' : 'disconnected');
     if(!connected && $('#terminalService')){$('#terminalService').textContent=state==='connecting'?'Connecting to Oracle':'Oracle Database · disconnected';$('#terminalService').removeAttribute('data-theme-tooltip');}
     const wasConnected=$('#connectionDot').classList.contains('connected');
     if (!connected && manualOracleDisconnect && (wasConnected || terminalQueue)) stopTerminalBatch();
-    if (connected && !wasConnected) disconnectedPasteUsed = false;
+    if (connected && !wasConnected) {
+      disconnectedPasteUsed = false;
+      const notice = $('#terminalPasteNotice');
+      if (notice) { notice.hidden = true; notice.textContent = ''; }
+    }
     $('#connectionDot').classList.toggle('connected', state === 'connected');
     $('#connectionDot').classList.toggle('connecting', state === 'connecting');
     $('#connectionDot').classList.toggle('disconnected', state === 'disconnected');
@@ -1369,6 +1399,14 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
       const data = await response.json();
       if (sqlplus && terminalPageLeaving) return {pageLeaving:true};
       responseReceived = true;
+      if (response.ok && !data.disconnected && !data.sqlPlusDisconnected && !manualOracleDisconnect && executionGeneration === terminalConnectionGeneration) {
+        clearConnectionProblem();
+        if ($('#openConnection').dataset.connected !== 'true') {
+          setStatus(true, 'Connected · Oracle');
+        } else if (!terminalBatchCancelled) {
+          $('#terminalStatus').textContent = 'Connected to Oracle';
+        }
+      }
       if (data.schemaHistoryWarning) showToast(data.schemaHistoryWarning);
       if (substitutionLines.length) {
         data.outputLines = [...substitutionLines, ...(data.outputLines || [])];
@@ -1422,8 +1460,8 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
       }
       const refreshPlan=data.metadataRefresh;
       if (refreshPlan?.full || refreshPlan?.names?.length) {
-        const refresh = refreshDatabaseNavigator(refreshPlan);
-        if ($('#waitNavigatorRefresh')?.checked) await refresh;
+        // Metadata uses its own Oracle connection; never block the next statement.
+        void refreshDatabaseNavigator(refreshPlan);
       }
       return data;
     } catch (error) {
@@ -1857,6 +1895,7 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
   async function refreshStatus() {
     if (portalStatusExpired) return null;
     if (statusRequest) return statusRequest;
+    const requestGeneration = oracleStatusGeneration;
     statusRequest = (async () => {
       try {
         const response=await fetch('/api/status',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});
@@ -1869,6 +1908,8 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
         }
         if (!response.ok) { showConnectionProblem('Workbench status request failed (HTTP ' + response.status + ')', true); return null; }
         const data=await response.json();
+        if (requestGeneration !== oracleStatusGeneration) return null;
+        if (manualOracleDisconnect) return false;
         sessionUI?.setDetails(data);
         sessionUI?.updateTransactions(data.transactions);
         if (connectionProblem?.dataset.transport === 'true') clearConnectionProblem();
@@ -3854,9 +3895,6 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
   $('#objectSearch').addEventListener('input', renderDatabaseObjects);
   $('#navSchema').addEventListener('change', renderDatabaseObjects);
   $('#objectTypeFilter').addEventListener('change', renderDatabaseObjects);
-  const waitForNavigatorRefresh = $('#waitNavigatorRefresh');
-  waitForNavigatorRefresh.checked = localStorage.getItem(`${settingPrefix}wait-navigator-refresh`) === 'true';
-  waitForNavigatorRefresh.addEventListener('change', () => localStorage.setItem(`${settingPrefix}wait-navigator-refresh`, String(waitForNavigatorRefresh.checked)));
   $('#refreshObjects').addEventListener('click', refreshDatabaseNavigator);
 
   $('#openConnection').addEventListener('click', async () => {
@@ -4226,7 +4264,7 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
   // Reuse it when status succeeds; otherwise create a fresh Oracle session
   // from the saved profile for this portal login.
   refreshStatus().then(connected => {
-    if (connected !== true && !manualOracleDisconnect) reconnectSavedCredentials();
+    if (connected === false && !manualOracleDisconnect) reconnectSavedCredentials();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;

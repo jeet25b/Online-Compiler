@@ -210,6 +210,9 @@ def _close_oracle_session(session):
         for token, current in list(_oracle_session_tokens.items()):
             if current is session:
                 _oracle_session_tokens.pop(token, None)
+    history_recorder = session.pop('schema_history_recorder', None)
+    if history_recorder is not None:
+        history_recorder.close()
     for connection_name in ("sqlplus", "editor"):
         connection = session.get(connection_name)
         if connection:
@@ -1078,10 +1081,14 @@ def _execute_sql_request(request):
         sqlplus_settings["autocommit"] = payload["autoCommit"]
     operation_lock = session.setdefault("operation_lock", RLock())
     operation_lock.acquire()
-    history_recorder = SchemaHistoryRecorder(session.get('settings', {}),
+    history_recorder = session.get('schema_history_recorder')
+    if history_recorder is None:
+        history_recorder = SchemaHistoryRecorder(session.get('settings', {}), '', '',
+            lambda credentials: open_oracle_connection(connect_options(credentials)))
+        session['schema_history_recorder'] = history_recorder
+    history_recorder.begin_request(
         getattr(getattr(request, 'user', None), 'get_username', lambda: '')(),
-        'SQLCL' if payload.get('sqlplus') else 'SQL WorkSheet',
-        lambda credentials: open_oracle_connection(connect_options(credentials)))
+        'SQLCL' if payload.get('sqlplus') else 'SQL WorkSheet')
     try:
         connection = session.get(connection_key)
         if connection:
@@ -1303,7 +1310,8 @@ def _execute_sql_request(request):
         return json_error(message, 400, code=code, offset=offset, statement=failing or None, disconnected=broken)
 
     finally:
-        history_recorder.close()
+        if history_recorder.unavailable:
+            history_recorder.close()
         operation_lock.release()
 
 

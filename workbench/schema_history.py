@@ -41,7 +41,7 @@ def ensure_history_table(connection):
 
 
 class SchemaHistoryRecorder:
-    """One independent history transaction per submitted batch, never user DML."""
+    """Reuse a dedicated history connection, never the learner transaction."""
     def __init__(self, settings, username, source, opener):
         self.settings = settings
         self.username = username
@@ -49,6 +49,18 @@ class SchemaHistoryRecorder:
         self.opener = opener
         self.connection = None
         self.warning = ''
+        self.unavailable = False
+
+    def begin_request(self, username, source):
+        self.username, self.source = username, source
+        self.warning = ''
+        if self.connection is not None:
+            try:
+                healthy = self.connection.is_healthy()
+            except Exception:
+                healthy = False
+            if self.unavailable or not healthy:
+                self.close()
         self.unavailable = False
 
     def record(self, sql, duration_ms, row_count):
