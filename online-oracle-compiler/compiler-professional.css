@@ -23,3 +23,10 @@ body.account-page{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-seri
 .profile-account-summary dl>div{display:grid;grid-template-columns:75px minmax(0,1fr);gap:8px;margin-top:7px}
 .profile-account-summary dt{color:var(--ide-muted,var(--muted));font-weight:400}
 .profile-account-summary dd{margin:0;color:var(--ide-text,var(--text));overflow-wrap:anywhere;user-select:text}
+
+/* The profile dropdown matches the previous module's compact action menu. */
+.profile-menu .profile-menu-list{width:230px;padding:6px;border-radius:12px}
+.profile-menu .profile-menu-list>[role=menuitem]{display:block;box-sizing:border-box;width:100%;margin:0;padding:13px 14px;border:0;border-radius:6px;background:transparent;color:var(--ide-text,var(--text));font:500 12px/1.5 system-ui;text-align:left;text-decoration:none;cursor:pointer}
+.profile-menu .profile-menu-list>[role=menuitem]:hover{background:var(--ide-panel-2,var(--surface-2))}
+.profile-menu .profile-menu-list>[role=menuitem]:focus-visible{outline:2px solid var(--ide-accent,var(--accent-strong));outline-offset:-2px}
+.profile-menu .profile-menu-list>#logoutBtn{border-top:1px solid var(--ide-border,var(--border));border-radius:0;margin-top:4px;color:var(--status-error)}

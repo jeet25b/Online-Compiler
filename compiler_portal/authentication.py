@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.backends import ModelBackend
 from django.contrib.auth.forms import AuthenticationForm, UsernameField
 from django.db.models import Q
-from .identity import account_pk, normalize_mobile_number
+from .identity import account_id, account_pk, normalize_mobile_number
 
 
 class IdentifierBackend(ModelBackend):
@@ -15,7 +15,13 @@ class IdentifierBackend(ModelBackend):
         query = Q(username__iexact=identifier) | Q(email__iexact=identifier)
         pk = account_pk(identifier)
         if pk:
-            query |= Q(pk=pk)
+            id_query = Q(pk=pk)
+            if not identifier.upper().startswith('OC-'):
+                prefix = identifier[0].upper()
+                if prefix == 'A': id_query &= Q(is_superuser=True) | Q(role='ADMIN')
+                elif prefix == 'T': id_query &= Q(role='TEACHER', is_superuser=False)
+                else: id_query &= ~Q(role__in=['ADMIN','TEACHER']) & Q(is_superuser=False)
+            query |= id_query
         mobile = normalize_mobile_number(identifier)
         if mobile:
             query |= Q(mobile_number=mobile)
@@ -33,3 +39,22 @@ class IdentifierBackend(ModelBackend):
 class IdentifierLoginForm(AuthenticationForm):
     username = UsernameField(label='Account ID, email or mobile' , max_length=254,
         widget=forms.TextInput(attrs={'autofocus': True, 'autocomplete': 'username', 'placeholder': 'Account ID, email, mobile or username'}))
+
+
+class StudentLoginForm(IdentifierLoginForm):
+    def confirm_login_allowed(self, user):
+        super().confirm_login_allowed(user)
+        if user.is_superuser or user.role != 'STUDENT':
+            raise forms.ValidationError('Use the sign-in page for your account role.', code='role_mismatch')
+
+class TeacherLoginForm(IdentifierLoginForm):
+    def confirm_login_allowed(self, user):
+        super().confirm_login_allowed(user)
+        if user.is_superuser or not user.has_portal_role('TEACHER'):
+            raise forms.ValidationError('This sign-in page is for teacher accounts.', code='role_mismatch')
+
+class AdminLoginForm(IdentifierLoginForm):
+    def confirm_login_allowed(self, user):
+        super().confirm_login_allowed(user)
+        if not (user.is_superuser or user.has_portal_role('ADMIN')):
+            raise forms.ValidationError('This sign-in page is for administrator accounts.', code='role_mismatch')

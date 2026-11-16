@@ -9,7 +9,7 @@ class CompilerSecurityMiddleware:
     def __call__(self, request):
         if request.path.startswith('/api/') and not request.user.is_authenticated:
             return JsonResponse({'error': 'Sign in to the compiler.'}, status=401)
-        if request.method == 'POST' and request.path in {'/accounts/login/', '/accounts/register/', '/accounts/password-reset/', '/accounts/resend-verification/', '/accounts/verify-email/'}:
+        if request.method == 'POST' and request.path in {'/accounts/teacher/login/', '/accounts/admin/login/', '/accounts/login/', '/accounts/register/', '/accounts/password-reset/', '/accounts/resend-verification/', '/accounts/verify-email/'}:
             # One process is required for Oracle sessions and this local cache limiter.
             bucket = int(time.time() // 300)
             key = f'compiler-login:{request.META.get("REMOTE_ADDR", "unknown")}:{bucket}'

@@ -9,6 +9,10 @@ from django.views.decorators.http import require_http_methods
 from workbench import project_runner
 from workbench.models import ProjectExecution, ProjectRunnerConfiguration
 
+def can_view_checker_management(user):
+    return user.is_superuser or user.has_portal_role('ADMIN') or user.has_portal_role('TEACHER')
+
+
 def prerequisite():
     executable=os.environ.get('PROJECT_SQLPLUS_EXECUTABLE') or shutil.which('sqlplus')
     if not executable or not Path(executable).is_file():
@@ -25,7 +29,7 @@ def page(request):
     return render(request,'teacher-project-runner.html',{
         'sandbox_configuration':configuration,'checker_prerequisite':prerequisite(),'checker_ready':bool(configuration) and not prerequisite(),
         'can_configure_sandbox':request.user.is_superuser,'can_manage_teacher_capacity':request.user.is_superuser,
-        'can_view_project_reports':True,'portal_role':request.user.role,'initial_project_check':initial,
+        'can_view_project_reports':can_view_checker_management(request.user),'portal_role':request.user.role,'initial_project_check':initial,
         'assessment':None,'project_shared_files':[],'project_check_students':[],
     })
 
@@ -63,3 +67,11 @@ def capacity(request):
             return JsonResponse({'error':f'This hosting configuration allows at most {maximum} concurrent checks.'},status=400)
     except (ValueError,KeyError,TypeError):return JsonResponse({'error':'Invalid capacity settings.'},status=400)
     return project_runner.project_runner_capacity(request)
+
+
+@login_required
+@require_http_methods(['GET', 'POST', 'DELETE'])
+def reports(request):
+    if not can_view_checker_management(request.user):
+        return JsonResponse({'error':'Only administrators and teachers can access file-checking reports.'},status=403)
+    return project_runner.project_reports(request)

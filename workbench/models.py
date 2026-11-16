@@ -38,6 +38,11 @@ def default_compiler_tab_appearance():
     }
 
 class PortalUser(AbstractUser):
+    @property
+    def compiler_account_id(self):
+        from compiler_portal.identity import account_id
+        return account_id(self)
+
     can_manage_classes = models.BooleanField(default=False, help_text="Allow this teacher to allocate lecture and practical teachers in their assigned classes.")
     can_manage_timetable = models.BooleanField(default=False, help_text="Allow this teacher to manage timetables for their assigned classes.")
     class_selection_required = models.BooleanField(default=False)

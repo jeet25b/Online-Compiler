@@ -5,8 +5,8 @@ from workbench.models import PortalUser
 from compiler_portal.connections import validate_destination
 
 class CompilerBoundaryTests(TestCase):
-    def test_classroom_and_admin_routes_are_not_exposed(self):
-        for route in ['/portal/daily-tasks/', '/portal/tests/', '/admin/', '/api/portal/tests/available', '/api/legacy/connect', '/portal/compiler/C/']:
+    def test_unsupported_legacy_routes_are_not_exposed(self):
+        for route in ['/api/legacy/connect', '/portal/compiler/C/']:
             with self.assertRaises(Resolver404):
                 resolve(route)
     def test_api_requires_portal_login(self):

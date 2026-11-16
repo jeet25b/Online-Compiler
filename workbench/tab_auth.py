@@ -8,7 +8,7 @@ from django.shortcuts import redirect
 HEADER = 'X-Compiler-Tab'
 TOKEN_KEY = 'compiler_tab_hash'
 COMPILER_PAGES = {'/oracle-sql/', '/oraclesql/workspace/', '/online-compiler', '/online-compiler/', '/oraclesql/', '/compiler/file-checker/', '/compiler/shared-code/'}
-LOGIN_PATHS = {'/api/portal/login', '/accounts/login/', '/admin/login/'}
+LOGIN_PATHS = {'/accounts/teacher/login/', '/accounts/admin/login/', '/api/portal/login', '/accounts/login/', '/admin/login/'}
 
 def digest(value):
     return hashlib.sha256(value.encode()).hexdigest() if re.fullmatch(r'[a-f0-9]{64}', value or '') else ''

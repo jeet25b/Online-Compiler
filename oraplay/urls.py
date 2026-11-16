@@ -1,4 +1,4 @@
-from django.urls import path, re_path
+from django.urls import path, re_path, include
 from workbench import views, portal_views
 from compiler_portal import views as compiler
 from compiler_portal import files as saved_files
@@ -6,6 +6,7 @@ from compiler_portal import accounts, sharing, checker
 from workbench import project_runner
 from django.contrib.auth import views as auth_views
 urlpatterns = [
+    path('admin/login/', compiler.AdminLogin.as_view(), name='management_admin_login'),
     path('compiler/shared-code/',sharing.shared_code,name='compiler_shared_page'),
     path('compiler/file-checker/',checker.page,name='compiler_file_checker'),
     path('api/teacher/project-runs',checker.start,name='project_start'),
@@ -13,7 +14,7 @@ urlpatterns = [
     path('api/teacher/project-runs/capacity',checker.capacity,name='project_runner_capacity'),
     path('api/teacher/project-runs/<int:run_id>/resume',project_runner.project_resume,name='project_resume'),
     path('api/teacher/project-runs/<int:run_id>',project_runner.project_run_detail,name='project_run_detail'),
-    path('api/teacher/project-reports',project_runner.project_reports,name='project_reports'),
+    path('api/teacher/project-reports',checker.reports,name='project_reports'),
     path('accounts/resend-verification/',accounts.resend_activation,name='compiler_resend_activation'),
     path('accounts/admin/reset-password/', accounts.admin_reset_password, name='compiler_admin_reset_password'),
     path('accounts/verify-email/', accounts.verify_otp, name='compiler_verify_otp'),
@@ -25,6 +26,8 @@ urlpatterns = [
     path('accounts/password-reset/complete/', auth_views.PasswordResetCompleteView.as_view(template_name='compiler_account_notice.html',extra_context={'heading':'Password updated','notice':'Sign in with your new portal password.'}), name='password_reset_complete'),
     path('', compiler.home, name='home'),
     path('portal/', compiler.home, name='portal_home'),
+    path('accounts/teacher/login/', compiler.TeacherLogin.as_view(), name='teacher_login'),
+    path('accounts/admin/login/', compiler.AdminLogin.as_view(), name='admin_login'),
     path('accounts/login/', compiler.CompilerLogin.as_view(), name='login'),
     path('accounts/password/', compiler.CompilerPassword.as_view(), name='password_change'),
     path('accounts/logout/', compiler.sign_out, name='logout'),
@@ -57,3 +60,5 @@ urlpatterns = [
     re_path(r"^api/files/(?P<name>[^/]+)$", saved_files.sql_file),
     re_path(r"^(?P<asset>app\.js|styles\.css|output\.css|global-controls\.js|global-controls\.css)$", views.frontend_asset),
 ]
+
+urlpatterns += [path('', include('oraplay.management_urls'))]
