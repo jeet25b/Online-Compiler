@@ -881,3 +881,11 @@ html[data-theme] body.oracle-ide-page .sqlplus-toolbar :is(.tool-button, .sqlplu
   align-items: center;
   justify-content: center;
 }
+
+/* Fullscreen actions: connection, restore workspace, then appearance. */
+.terminal-titlebar>.ide-fullscreen-connection{position:static;margin-left:auto;display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:6px 11px;border:1px solid var(--ide-border);border-radius:8px;background:var(--ide-panel-2);color:var(--ide-text);font:500 11px/1.4 system-ui;white-space:nowrap;cursor:pointer;flex-shrink:0}
+.terminal-titlebar>.ide-fullscreen-connection[hidden]{display:none!important}
+.terminal-titlebar>.ide-fullscreen-connection:hover{border-color:var(--ide-accent);background:color-mix(in srgb,var(--ide-accent) 12%,var(--ide-panel))}
+.terminal-titlebar>.ide-fullscreen-connection:focus-visible{outline:2px solid var(--ide-accent);outline-offset:2px}
+.terminal-titlebar>.ide-fullscreen-connection:disabled{opacity:.55;cursor:wait}
+.terminal-titlebar>.ide-fullscreen-connection:not([hidden])+.ide-exit-fullscreen{margin-left:0}

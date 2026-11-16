@@ -3745,6 +3745,25 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
   exitFullscreenButton.setAttribute('aria-label', 'Exit full screen');
   exitFullscreenButton.hidden = true;
   $('.terminal-titlebar').append(exitFullscreenButton);
+  const fullscreenConnectionButton = document.createElement('button');
+  fullscreenConnectionButton.type = 'button';
+  fullscreenConnectionButton.className = 'ide-fullscreen-connection';
+  fullscreenConnectionButton.hidden = true;
+  exitFullscreenButton.before(fullscreenConnectionButton);
+  const headerConnectionButton = $('#openConnection');
+  function syncFullscreenConnection() {
+    fullscreenConnectionButton.textContent = headerConnectionButton.textContent;
+    fullscreenConnectionButton.disabled = headerConnectionButton.disabled;
+    fullscreenConnectionButton.dataset.connected = headerConnectionButton.dataset.connected || 'false';
+    fullscreenConnectionButton.setAttribute('aria-label', headerConnectionButton.textContent.trim());
+  }
+  fullscreenConnectionButton.addEventListener('click', () => headerConnectionButton.click());
+  new MutationObserver(syncFullscreenConnection).observe(headerConnectionButton, {
+    childList: true, characterData: true, subtree: true, attributes: true,
+    attributeFilter: ['disabled', 'data-connected']
+  });
+  syncFullscreenConnection();
+
   const fullscreenThemeButton=document.createElement('button');
   fullscreenThemeButton.type='button';fullscreenThemeButton.className='ide-fullscreen-theme';fullscreenThemeButton.hidden=true;
   function syncFullscreenTheme(){
@@ -3764,6 +3783,7 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
     syncNavExpandControl();
     const active = shell.classList.contains('fullscreen-mode');
     exitFullscreenButton.hidden = !active;
+    fullscreenConnectionButton.hidden = !active;
     fullscreenThemeButton.hidden = !active;
 
     $('#navFullscreenBtn').title = active ? 'Restore workspace' : 'Maximize workspace';
