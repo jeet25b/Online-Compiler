@@ -904,10 +904,13 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
     loadOwnHistory();
   }
   let ownHistoryRevision = 0;
+  let ownHistoryPending = false;
   async function loadOwnHistory() {
+    if (ownHistoryPending) return;
+    ownHistoryPending = true;
     const revision = ++ownHistoryRevision;
     try {
-      const response = await fetch('/api/compiler/history?own=1', { credentials: 'same-origin', cache: 'no-store' });
+      const response = await fetch('/api/compiler/history?own=1&pageSize=50', { credentials: 'same-origin', cache: 'no-store' });
       if (!response.ok) return;
       const data = await readHistoryResponse(response);
       if (revision !== ownHistoryRevision) return;
@@ -920,6 +923,7 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
       try { localStorage.setItem(historyKey, JSON.stringify(history)); } catch {}
       if ($('.result-tabs [data-result="history"]')?.classList.contains('active')) setResultTab('history', false);
     } catch { /* Keep the last loaded history while offline. */ }
+    finally { ownHistoryPending = false; }
   }
 
   function safeCell(value) {
@@ -3956,7 +3960,7 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
     requestAnimationFrame(() => connectForm.elements.user.focus());
   }
   document.documentElement.classList.remove('workspace-restoring');
-  loadOwnHistory();
+  if (currentView !== 'history') loadOwnHistory();
   const bufferInput = $('#terminalBufferEntries');
   function updateBufferSetting() {
     bufferInput.value = personalTerminalBufferEntries || defaultTerminalBufferEntries;
@@ -4201,7 +4205,7 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
     });
   });
   window.setInterval(async () => {
-    if(executionBusy || reconnectPromise)return;
+    if(document.hidden || executionBusy || reconnectPromise)return;
     const connected=await refreshStatus();
     if (connected === false && !manualOracleDisconnect && Date.now() - lastReconnectAttempt >= 30000) {
       await reconnectSavedCredentials();

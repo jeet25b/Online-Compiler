@@ -23,6 +23,24 @@ BOOT = r"""<script>
  window.fetch=(input,options)=>{const req=new Request(input,options);if(new URL(req.url).origin===location.origin){const headers=new Headers(req.headers);headers.set('X-Compiler-Tab',make());return original(new Request(req,{headers}));}return original(req);};
  document.addEventListener('submit',event=>{const form=event.target;if(!(form instanceof HTMLFormElement)||form.method.toLowerCase()!=='post')return;if(new URL(form.action).origin!==location.origin)return;let field=form.querySelector('input[name="compiler_tab_token"]');if(!field){field=document.createElement('input');field.type='hidden';field.name='compiler_tab_token';form.append(field);}field.value=make();},true);
  window.addEventListener('pageshow',event=>{if(event.persisted&&document.body?.dataset.compilerTabProtected==='true')location.reload();});
+
+ const protectedPaths=new Set(['/oracle-sql/','/compiler/file-checker/','/compiler/shared-code/']);
+ document.addEventListener('click',event=>{
+  if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  const link=event.target instanceof Element?event.target.closest('a[href]'):null;
+  if(!link||link.hasAttribute('download')||(link.target&&link.target!=='_self'))return;
+  const url=new URL(link.href,location.href);
+  const csrf=document.querySelector('[name=csrfmiddlewaretoken]')?.value||decodeURIComponent(document.cookie.match(/(?:^|; )csrftoken=([^;]*)/)?.[1]||'');
+  if(url.origin!==location.origin||!protectedPaths.has(url.pathname)||!read()||!csrf)return;
+  event.preventDefault();
+  if(url.href===location.href)return;
+  const form=document.createElement('form');form.method='POST';form.action=url.href;form.hidden=true;
+  for(const [name,value] of Object.entries({compiler_tab_token:read(),csrfmiddlewaretoken:csrf,compiler_navigation:'1'})){
+   const input=document.createElement('input');input.type='hidden';input.name=name;input.value=value;form.append(input);
+  }
+  document.body.append(form);form.submit();
+ });
+
 })();
 </script>"""
 
@@ -32,6 +50,11 @@ LOADING_SHELL = r"""<!doctype html><html lang="en" data-theme="dark"><head><meta
 class CompilerTabMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        if getattr(request, '_compiler_navigation', False):
+            request.method = 'GET'
+        return None
+
     def close(self, request):
         from .views import _oracle_sessions, _close_oracle_session, _lock
         with _lock:
@@ -56,7 +79,9 @@ class CompilerTabMiddleware:
         was_authenticated = request.user.is_authenticated
         page = request.path in COMPILER_PAGES
         api = request.path.startswith(('/api/compiler/', '/api/teacher/project-')) or request.path in {'/api/connect', '/api/connect-saved', '/api/disconnect', '/api/status', '/api/execute', '/api/explain', '/api/objects', '/api/files'} or request.path.startswith(('/api/objects/', '/api/files/'))
-        supplied = request.headers.get(HEADER, '')
+        navigation = (page and request.method == 'POST' and request.POST.get('compiler_navigation') == '1'
+                      and request.headers.get('Origin') == request.build_absolute_uri('/').rstrip('/'))
+        supplied = request.headers.get(HEADER, '') or (request.POST.get('compiler_tab_token', '') if navigation else '')
         valid = bool(digest(supplied) and digest(supplied) == request.session.get(TOKEN_KEY))
         if page and not was_authenticated:
             response = redirect(login)
@@ -71,6 +96,10 @@ class CompilerTabMiddleware:
             response = HttpResponse(LOADING_SHELL.replace('</body>',script+'</body>'))
             response['Cache-Control'] = 'no-store'
             return response
+        if navigation:
+            # CsrfViewMiddleware still validates this POST via process_view.
+            # Only after CSRF passes do we expose a GET to the read-only page.
+            request._compiler_navigation = True
         response = self.get_response(request)
         if not was_authenticated and request.user.is_authenticated and request.path in LOGIN_PATHS:
             token = supplied or request.POST.get('compiler_tab_token', '')
