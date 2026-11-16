@@ -386,11 +386,24 @@ def active_file_limit():
     return max(1, min(35, value if value is not None else 30))
 
 
+def project_backend():
+    backend = os.environ.get('PROJECT_EXECUTION_BACKEND', 'python').strip().lower()
+    if backend not in {'python', 'sqlplus'}:
+        raise SQLPlusError('PROJECT_EXECUTION_BACKEND must be python or sqlplus.')
+    return backend
+
+
+def session_alive(session):
+    if hasattr(session, 'is_alive'):
+        return session.is_alive()
+    return session.process.poll() is None
+
+
 def project_session(run):
     """Keep client variables and buffer through an error without replaying DDL."""
     with _registry_lock:
         session = _sessions.get(run.pk)
-        if session and session.process.poll() is not None:
+        if session and not session_alive(session):
             _sessions.pop(run.pk).close()
             session = None
         if session is None:
@@ -406,13 +419,17 @@ def project_session(run):
                 and run.schema_expires_at > timezone.now()
             )
             if run.next_index and not recover_assessment:
-                raise SQLPlusError('The SQL*Plus session is no longer on this server worker (restart, expiry, or worker change). Start a new project check; successful SQL will not be replayed automatically.')
+                raise SQLPlusError('The project session is no longer on this server worker (restart, expiry, or worker change). Start a new project check; successful SQL will not be replayed automatically.')
             limit = active_file_limit()
             if len(_sessions) >= limit:
                 raise SQLPlusError(f'The active file-check limit ({limit}) has been reached. Try again after another check finishes.')
             from .project_schemas import file_credentials
             credentials = file_credentials(run)
-            session = SQLPlusSession()
+            if project_backend() == 'python':
+                from .project_python import PythonProjectSession
+                session = PythonProjectSession()
+            else:
+                session = SQLPlusSession()
             try:
                 session.connect(*credentials)
                 session.schema_username = credentials[0]
@@ -435,7 +452,7 @@ def close_project_session(run_id):
 def touch_project_session(run_id):
     with _registry_lock:
         session = _sessions.get(run_id)
-        if session and session.process.poll() is None:
+        if session and session_alive(session):
             session.last_used = time.monotonic()
             return True
     return False

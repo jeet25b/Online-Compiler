@@ -43,7 +43,7 @@ Sign in with your portal superuser account, open Shared code, expand Publish cod
 
 The UI and original checking backend are restored, but execution requires external prerequisites that ordinary FreeSQL practice access does not satisfy:
 
-1. Install the Oracle SQL*Plus native client and required libraries on the execution server. The current Render Python runtime does not include SQL*Plus automatically. Set PROJECT_SQLPLUS_EXECUTABLE to its absolute executable path. A custom Docker image or separately managed execution host may be needed.
+1. Use PROJECT_EXECUTION_BACKEND=python (the default) for python-oracledb Thin execution on Render. No SQL*Plus, Oracle Client libraries or custom image are required. See PYTHON_SANDBOX.md for setup and supported commands. The legacy sqlplus backend remains optional.
 2. Use an approved Oracle PDB/database where its DBA can install workbench/project_schema_broker.sql. The broker creates/removes restricted PCHK_ schemas through narrowly scoped definer-rights procedures. Install it only in the intended sandbox PDB; review it with the DBA.
 3. The application uses a restricted provisioning account granted execution on PCHK_BROKER.SCHEMAS; never enter SYS/SYSTEM credentials in the compiler. Add the actual sandbox hostname to ORACLE_ALLOWED_HOSTS.
 4. Sign in as a superuser, open File checker > Sandbox settings, and configure this account. Its saved password is encrypted in PostgreSQL.
@@ -51,7 +51,7 @@ The UI and original checking backend are restored, but execution requires extern
 
 FreeSQL can continue to be used in the normal editor. If its provider does not allow the broker/schema-provisioning privileges, use the approved local Oracle server over private networking for isolated checks. A cloud website cannot reach a visitor's localhost directly.
 
-New sandbox configuration starts with two concurrent slots total to suit small hosts; COMPILER_CHECKER_CAPACITY controls the maximum accepted through this standalone UI. The host still needs enough RAM/CPU for native Oracle clients. Free Render sleep/restarts end live native processes; reports persist but in-flight execution does not survive a restart. Use the existing cleanup_project_schemas management command on the configured host after interruptions to clean up expired schemas. No cleanup automation was scheduled by this change.
+New sandbox configuration starts with two concurrent slots total to suit small hosts; COMPILER_CHECKER_CAPACITY controls the maximum accepted through this standalone UI. Render sleep/restarts end live Oracle connections; reports persist but in-flight execution does not survive a restart. Use the existing cleanup_project_schemas management command on the configured host after interruptions to clean up expired schemas. No cleanup automation was scheduled by this change.
 
 ## Deployment and verification
 

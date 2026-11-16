@@ -98,9 +98,9 @@ class ToolPermissionTests(TestCase):
         self.assertContains(response,'id="projectForm"')
         self.assertContains(response,'fresh Oracle schema')
         self.assertNotContains(response,'id="sandboxForm"')
-    def test_checker_cannot_run_without_native_prerequisites(self):
+    def test_checker_cannot_run_without_backend_prerequisites(self):
         self.login(self.user)
-        with patch('compiler_portal.checker.prerequisite',return_value='SQL*Plus setup is required'):
+        with patch('compiler_portal.checker.prerequisite',return_value='Selected checker backend is unavailable'):
             response=self.client.post('/api/teacher/project-runs',{'source':'select 1 from dual'},content_type='application/json',**self.headers)
         self.assertEqual(response.status_code,503)
         self.assertEqual(ProjectExecution.objects.count(),0)

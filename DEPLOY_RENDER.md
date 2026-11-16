@@ -109,4 +109,4 @@ The code and tests are prepared locally. Neon and Render accounts/projects are n
 
 ## Registration, password recovery, Shared Code and File checker
 
-See ACCOUNT_FEATURES.md. Add a private BREVO_API_KEY (or RESEND_API_KEY) and the verified DEFAULT_FROM_EMAIL to enable account emails. No existing security key should be changed. File checker execution additionally requires SQL*Plus and a DBA-installed isolated-schema broker; these are not included in the native Render Python runtime or an ordinary FreeSQL practice account. Shared Code is readable by all portal users and publishable only by superusers.
+See ACCOUNT_FEATURES.md. Add a private BREVO_API_KEY (or RESEND_API_KEY) and the verified DEFAULT_FROM_EMAIL to enable account emails. No existing security key should be changed. File checker uses python-oracledb Thin mode (PROJECT_EXECUTION_BACKEND=python), without SQL*Plus. It still requires an external Oracle sandbox database with the DBA-installed isolated-schema broker, which an ordinary FreeSQL practice account cannot provide. See PYTHON_SANDBOX.md. Shared Code is readable by all portal users and publishable only by superusers.

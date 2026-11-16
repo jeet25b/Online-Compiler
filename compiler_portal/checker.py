@@ -14,9 +14,18 @@ def can_view_checker_management(user):
 
 
 def prerequisite():
-    executable=os.environ.get('PROJECT_SQLPLUS_EXECUTABLE') or shutil.which('sqlplus')
-    if not executable or not Path(executable).is_file():
-        return 'Isolated checking requires Oracle SQL*Plus on the hosting server, plus a DBA-installed PCHK_BROKER.SCHEMAS broker on an approved Oracle database. Ordinary FreeSQL schema access alone is not sufficient for isolated schema provisioning.'
+    try:
+        from workbench.project_sqlplus import project_backend
+        if project_backend() == 'python':
+            import oracledb
+            if not oracledb.is_thin_mode():
+                return 'The Python sandbox requires python-oracledb Thin mode. Restart without Oracle Client initialization.'
+            return ''
+        executable = os.environ.get('PROJECT_SQLPLUS_EXECUTABLE') or shutil.which('sqlplus')
+        if not executable or not Path(executable).is_file():
+            return 'The selected SQL*Plus backend requires SQL*Plus on the execution server. Use PROJECT_EXECUTION_BACKEND=python for client-free checks.'
+    except (ImportError, ValueError) as exc:
+        return str(exc)
     return ''
 
 @login_required
@@ -26,8 +35,9 @@ def page(request):
     initial=project_runner._payload(latest) if latest else None
     if initial:
         initial.update(source=latest.source_text,fileName=latest.original_file_name or latest.name,readOnlyReport=False)
+    message = prerequisite()
     return render(request,'teacher-project-runner.html',{
-        'sandbox_configuration':configuration,'checker_prerequisite':prerequisite(),'checker_ready':bool(configuration) and not prerequisite(),
+        'sandbox_configuration':configuration,'checker_prerequisite':message,'checker_ready':bool(configuration) and not message,
         'can_configure_sandbox':request.user.is_superuser,'can_manage_teacher_capacity':request.user.is_superuser,
         'can_view_project_reports':can_view_checker_management(request.user),'portal_role':request.user.role,'initial_project_check':initial,
         'assessment':None,'project_shared_files':[],'project_check_students':[],
