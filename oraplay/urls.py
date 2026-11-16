@@ -6,7 +6,6 @@ from compiler_portal import accounts, sharing, checker
 from workbench import project_runner
 from django.contrib.auth import views as auth_views
 urlpatterns = [
-    path('admin/login/', compiler.AdminLogin.as_view(), name='management_admin_login'),
     path('compiler/shared-code/',sharing.shared_code,name='compiler_shared_page'),
     path('compiler/file-checker/',checker.page,name='compiler_file_checker'),
     path('api/teacher/project-runs',checker.start,name='project_start'),

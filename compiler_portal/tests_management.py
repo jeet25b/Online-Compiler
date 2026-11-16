@@ -35,3 +35,18 @@ class ManagementModuleTests(TestCase):
         response=self.client.get('/admin/workbench/portaluser/')
         self.assertEqual(response.status_code,200)
         self.assertContains(response,'teacher-test')
+
+    def test_nonstaff_admin_login_does_not_redirect_back_to_admin(self):
+        self.client.force_login(self.student)
+        response=self.client.get('/admin/login/?next=/admin/')
+        self.assertEqual(response.status_code,200)
+        self.assertContains(response,'Log in')
+    def test_authorized_admin_redirect_chain_finishes(self):
+        self.client.force_login(self.admin)
+        response=self.client.get('/admin/login/?next=/admin/',follow=True)
+        self.assertEqual(response.status_code,200)
+        self.assertLessEqual(len(response.redirect_chain),1)
+    def test_unauthenticated_admin_redirect_chain_finishes_at_login(self):
+        response=self.client.get('/admin/',follow=True)
+        self.assertEqual(response.status_code,200)
+        self.assertLessEqual(len(response.redirect_chain),1)
