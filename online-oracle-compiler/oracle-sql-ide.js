@@ -848,7 +848,7 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
     state = state || (connected ? 'connected' : 'disconnected');
     if(!connected && $('#terminalService')){$('#terminalService').textContent=state==='connecting'?'Connecting to Oracle':'Oracle Database · disconnected';$('#terminalService').removeAttribute('data-theme-tooltip');}
     const wasConnected=$('#connectionDot').classList.contains('connected');
-    if (!connected && (wasConnected || terminalQueue)) stopTerminalBatch();
+    if (!connected && manualOracleDisconnect && (wasConnected || terminalQueue)) stopTerminalBatch();
     if (connected && !wasConnected) disconnectedPasteUsed = false;
     $('#connectionDot').classList.toggle('connected', state === 'connected');
     $('#connectionDot').classList.toggle('connecting', state === 'connecting');
@@ -1299,8 +1299,14 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
     runPastedTerminalBatch('', recovered).catch(error => showToast(error.message || 'Saved SQLCL batch could not resume.'));
   }
   async function waitForTerminalConnection() {
-    // A reconnect must never implicitly authorise an old batch.
-    return terminalConnected() && !terminalBatchCancelled;
+    // Preserve an authorised batch during automatic connection recovery.
+    const generation = terminalConnectionGeneration;
+    while (!terminalConnected()) {
+      if (manualOracleDisconnect || terminalBatchCancelled || terminalPageLeaving || generation !== terminalConnectionGeneration) return false;
+      $('#terminalStatus').textContent = 'Waiting for database connection…';
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    return !terminalBatchCancelled && !terminalPageLeaving && generation === terminalConnectionGeneration;
   }
   async function execute(sql, { sqlplus = false, script = false, executionMode, inputSourceMap = null } = {}) {
     const executionGeneration = terminalConnectionGeneration;
@@ -1416,6 +1422,7 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
             durationMs: item.durationMs ?? (data.statementResults.length === 1 ? data.durationMs : undefined),
           }, item.error || null));
         } else appendTerminalResult(statement, data, null, terminalEntry);
+        if (data.sqlPlusDisconnected) { manualOracleDisconnect = true; stopTerminalBatch(); }
         if (data.sqlPlusDisconnected || data.disconnected) setStatus(false, 'Not connected');
         if (typeof data.sqlPlusAutoCommit === 'boolean') {
           sqlplusAutoCommit.checked = data.sqlPlusAutoCommit;
@@ -3533,7 +3540,7 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
       terminalQueue.inputMethods ||= terminalQueue.commands.map(() => terminalQueue.inputMethod || '');
       saveTerminalQueue();
       // One batch at a time; refresh restores its next index and request ID.
-      // Disconnecting cancels the batch instead of waiting for a new session.
+      // Automatic disconnects wait; manual disconnects cancel the batch.
       while(executionBusy || $('#terminalRun').disabled) {
         if (terminalPageLeaving || cancelled()) return;
         await new Promise(resolve=>setTimeout(resolve,50));
@@ -3560,7 +3567,12 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
         const result=await execute(command, { sqlplus:true, inputSourceMap: commandOffset >= 0 ? sliceInputSourceRuns(batchSourceMap, commandOffset, commandOffset + command.length) : [] });
         if (terminalPageLeaving) return;
         if (cancelled()) { remaining=''; break; }
-        if (result?.retryPending) {stopTerminalBatch('Connection interrupted. Remaining SQLCL statements were cancelled. Check the last result before running again.');remaining='';break;}
+        if (result?.retryPending) {
+          // Retain the request ID so the server can recover an existing result.
+          saveTerminalQueue();
+          index--;
+          continue;
+        }
         if (result === null) { remaining=terminalQueue.commands.slice(index).join('\n')+'\n'+remaining; break; }
         terminalCommandHistory.push(command);
         nextIndex = index + 1;
