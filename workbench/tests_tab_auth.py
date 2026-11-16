@@ -1,5 +1,5 @@
 from unittest.mock import patch
-from django.test import TestCase, Client, override_settings
+from django.test import TestCase, Client, override_settings, SimpleTestCase
 from django.http import HttpResponse
 from django.contrib.auth import get_user_model
 from workbench.tab_auth import digest
@@ -80,3 +80,28 @@ async function check(valid, resetOk){
 """
         result=subprocess.run(['node','-e',harness,json.dumps(script)],capture_output=True,text=True)
         self.assertEqual(result.returncode,0,result.stderr)
+
+
+class ProtectedFormTokenTests(SimpleTestCase):
+    def test_publish_post_keeps_method_and_body(self):
+        from django.test import RequestFactory
+        from types import SimpleNamespace
+        from workbench.tab_auth import CompilerTabMiddleware
+        request=RequestFactory().post('/compiler/shared-code/',{'compiler_tab_token':'a'*64,'title':'Example','code':'select 1 from dual'})
+        request.user=SimpleNamespace(is_authenticated=True)
+        request.session={'compiler_tab_hash':digest('a'*64)}
+        def handler(request):
+            self.assertEqual(request.method,'POST')
+            self.assertEqual(request.POST['title'],'Example')
+            return HttpResponse('Published')
+        response=CompilerTabMiddleware(handler)(request)
+        self.assertEqual(response.content,b'Published')
+    def test_invalid_form_token_is_not_silently_reloaded(self):
+        from django.test import RequestFactory
+        from types import SimpleNamespace
+        from workbench.tab_auth import CompilerTabMiddleware
+        request=RequestFactory().post('/compiler/shared-code/',{'compiler_tab_token':'b'*64})
+        request.user=SimpleNamespace(is_authenticated=True)
+        request.session={'compiler_tab_hash':digest('a'*64)}
+        response=CompilerTabMiddleware(lambda r: self.fail('Invalid POST reached view'))(request)
+        self.assertEqual(response.status_code,403)

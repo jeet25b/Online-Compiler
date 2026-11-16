@@ -81,7 +81,7 @@ class CompilerTabMiddleware:
         api = request.path.startswith(('/api/compiler/', '/api/teacher/project-')) or request.path in {'/api/connect', '/api/connect-saved', '/api/disconnect', '/api/status', '/api/execute', '/api/explain', '/api/objects', '/api/files'} or request.path.startswith(('/api/objects/', '/api/files/'))
         navigation = (page and request.method == 'POST' and request.POST.get('compiler_navigation') == '1'
                       and request.headers.get('Origin') == request.build_absolute_uri('/').rstrip('/'))
-        supplied = request.headers.get(HEADER, '') or (request.POST.get('compiler_tab_token', '') if navigation else '')
+        supplied = request.headers.get(HEADER, '') or (request.POST.get('compiler_tab_token', '') if page and request.method == 'POST' else '')
         valid = bool(digest(supplied) and digest(supplied) == request.session.get(TOKEN_KEY))
         if page and not was_authenticated:
             response = redirect(login)
@@ -89,6 +89,8 @@ class CompilerTabMiddleware:
             return response
         if api and (not was_authenticated or not valid):
             return JsonResponse({'error': 'Open the compiler in the signed-in tab, or sign in again.', 'sessionExpired': True, 'next': login}, status=401)
+        if page and request.method == 'POST' and not valid:
+            return HttpResponse('Your tab session could not be verified. Refresh the page and submit again.', status=403)
         if page and not valid:
             # Navigation cannot attach a custom header. Bootstrap from tab-only
             # storage before returning any authenticated compiler document.
