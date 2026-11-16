@@ -24,9 +24,8 @@
   {% if share_code_message %}<p class="remote-share-status success" role="status">{{ share_code_message }}</p>{% endif %}{% if share_code_error %}<p class="remote-share-status error" role="alert">{{ share_code_error }}</p>{% endif %}
   <form method="post" class="remote-share-form">
     {% csrf_token %}
-    <label>Share with<select name="code_audience" id="remoteCodeAudience" required><option value="">Choose audience</option><option value="all">All students</option><option value="student">One student</option><option value="class">A class</option></select></label>
-    <label data-code-audience="student" hidden>Student<select name="code_student_id" disabled><option value="">Choose a student</option>{% for student in share_code_students %}<option value="{{ student.id }}">{{ student.get_full_name|default:student.username }}{% if student.student_number %} · {{ student.student_number }}{% endif %}</option>{% endfor %}</select></label>
-    <label data-code-audience="class" hidden>Class<select name="code_class_id" disabled><option value="">Choose a class</option>{% for class in remote_code_classes %}<option value="{{ class.id }}">{{ class.course.code }} · {{ class.name }}{% if class.section %} · {{ class.section }}{% endif %}</option>{% endfor %}</select></label>
+    <p class="remote-share-wide">Published code is available to all students.</p>
+<label data-code-audience="class" hidden>Class<select name="code_class_id" disabled><option value="">Choose a class</option>{% for class in remote_code_classes %}<option value="{{ class.id }}">{{ class.course.code }} · {{ class.name }}{% if class.section %} · {{ class.section }}{% endif %}</option>{% endfor %}</select></label>
     <label>Compiler<select name="editor_kind" required><option value="sqlplus">SQLCL</option><option value="worksheet">SQL WorkSheet</option></select></label>
     <label class="remote-share-wide">Title<input name="code_title" maxlength="200" required placeholder="e.g. Employee table practice"></label>
     <label class="remote-share-wide">Code<textarea name="code" rows="8" maxlength="50000" spellcheck="false" required placeholder="Type or paste the code students should review."></textarea></label>
@@ -76,6 +75,6 @@
 </style>
 <script src="/portal/assets/editor-assist.js" defer></script><script src="/portal/assets/workspace-core.js" defer></script><script src="/portal/assets/teacher-remote-code.js?v=20261028-search-suggestions" defer></script>
 <script>
-  (()=>{const audience=document.querySelector('#remoteCodeAudience');if(!audience)return;const sync=()=>document.querySelectorAll('[data-code-audience]').forEach(group=>{const active=group.dataset.codeAudience===audience.value;group.hidden=!active;const select=group.querySelector('select');select.disabled=!active;select.required=active;});audience.addEventListener('change',sync);sync();})();
+
 </script>
 {% endblock %}

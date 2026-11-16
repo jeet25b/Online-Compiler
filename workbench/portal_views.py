@@ -2465,31 +2465,15 @@ def teacher_remote_code_dashboard(request):
         title = str(request.POST.get("code_title", "")).strip()
         code = str(request.POST.get("code", ""))
         editor_kind = request.POST.get("editor_kind", "")
-        audience = request.POST.get("code_audience", "")
-        target = {"class_section": None, "student": None}
-        if audience == "all":
-            if not PortalUser.objects.filter(role=PortalUser.Role.STUDENT, is_active=True).exists():
-                share_code_error = "There are no active student accounts to receive this code."
-        elif audience == "class":
-            target_id = request.POST.get("code_class_id", "")
-            target["class_section"] = classes.filter(pk=int(target_id)).first() if target_id.isdigit() else None
-        elif audience == "student":
-            target_id = request.POST.get("code_student_id", "")
-            target["student"] = share_students.filter(pk=int(target_id)).first() if target_id.isdigit() else None
-        else:
-            share_code_error = "Choose a student, class, or lab audience."
+        # Shared code is always published to every student.
         if not title or len(title) > 200 or not code.strip() or len(code) > 50000:
             share_code_error = "Enter a title and code (up to 50,000 characters)."
-        elif audience != "all" and not share_code_error and not any(target.values()):
-            share_code_error = "Choose a student, class, or lab from your teaching scope."
         if not share_code_error and editor_kind not in SharedCompilerCode.EditorKind.values:
             share_code_error = "Choose SQLCL or SQL WorkSheet."
         if not share_code_error:
-            SharedCompilerCode.objects.create(created_by=request.user, title=title, code=code, editor_kind=editor_kind, all_students=audience == "all", **target)
-            share_code_message = "Code shared with all active students." if audience == "all" else "Code shared. Students can view and copy it from their portal."
-    shared_code_records = SharedCompilerCode.objects.filter(created_by=request.user).filter(
-        Q(class_section__in=classes) | Q(student__in=share_students) | Q(all_students=True)
-    ).select_related("class_section", "class_section__course", "student").order_by("-created_at")[:30]
+            SharedCompilerCode.objects.create(created_by=request.user, title=title, code=code, editor_kind=editor_kind, all_students=True, published=True)
+            share_code_message = "Code published successfully. All students can view it in Shared Code."
+    shared_code_records = SharedCompilerCode.objects.filter(created_by=request.user).select_related("class_section", "class_section__course", "student").order_by("-created_at")[:100]
     context = {
         "user": request.user,
         "portal_role": PortalUser.Role.TEACHER,
