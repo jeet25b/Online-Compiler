@@ -307,3 +307,39 @@ class PythonRunnerIntegrationTests(TestCase):
         self.run.refresh_from_db()
         self.assertEqual(self.run.status, 'completed')
         self.assertEqual(self.run.next_index, 1)
+
+
+class CheckerReadinessTests(TestCase):
+    def setUp(self):
+        from django.test import RequestFactory
+        self.user = PortalUser.objects.create_superuser(username='checker-admin', email='checker@example.test', password='private-test-password')
+        self.request = RequestFactory().get('/compiler/file-checker/')
+        self.request.user = self.user
+        self.request.session = {}
+
+    def test_shared_renderer_enables_configured_python_checker(self):
+        from .models import ProjectRunnerConfiguration
+        from .project_runner import render_project_checker
+        profile = OracleConnectionProfile.objects.create(owner=self.user, name='Broker', username='BROKER', connect_string='db/service')
+        ProjectRunnerConfiguration.objects.create(sandbox_connection=profile)
+        with patch('compiler_portal.checker.prerequisite', return_value=''), patch('workbench.project_runner.render', side_effect=lambda request, template, context: context):
+            context = render_project_checker(self.request)
+        self.assertTrue(context['checker_ready'])
+
+    def test_unconfigured_page_explains_disabled_button(self):
+        from compiler_portal.checker import page
+        with patch('compiler_portal.checker.prerequisite', return_value=''):
+            response = page(self.request)
+        self.assertContains(response, 'id="projectCheckUnavailable"')
+        self.assertContains(response, 'Open Sandbox settings and save the provisioning account')
+        self.assertNotContains(response, 'Ready to check your file')
+
+    def test_backend_failure_is_not_reported_as_ready(self):
+        from .models import ProjectRunnerConfiguration
+        from compiler_portal.checker import page
+        profile = OracleConnectionProfile.objects.create(owner=self.user, name='Broker', username='BROKER', connect_string='db/service')
+        ProjectRunnerConfiguration.objects.create(sandbox_connection=profile)
+        with patch('compiler_portal.checker.prerequisite', return_value='Selected backend is unavailable'):
+            response = page(self.request)
+        self.assertContains(response, 'Selected backend is unavailable')
+        self.assertNotContains(response, 'Ready to check your file')

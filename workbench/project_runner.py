@@ -343,7 +343,9 @@ def render_project_checker(request, assessment=None, latest=None):
         initial.update({'source': latest.source_text, 'fileName': latest.original_file_name or latest.name})
         initial['readOnlyReport'] = latest.owner_id != request.user.pk
     can_configure = request.user.is_staff or role == "ADMIN"
-    return render(request, "teacher-project-runner.html", {"sandbox_configuration": configuration, "can_configure_sandbox": can_configure, "is_project_check_page": True, "portal_role": role,
+    from compiler_portal.checker import prerequisite
+    checker_message = prerequisite()
+    return render(request, "teacher-project-runner.html", {"checker_ready": bool(configuration) and not checker_message, "checker_prerequisite": checker_message, "sandbox_configuration": configuration, "can_configure_sandbox": can_configure, "is_project_check_page": True, "portal_role": role,
         "profile_role": request.user.get_role_display(), "has_multiple_roles": len(request.user.portal_roles) > 1,
         "global_default_accent": "violet", "can_view_project_reports": request.user.is_staff or role == 'TEACHER',
         'can_manage_teacher_capacity': request.user.is_staff or request.user.has_portal_role('ADMIN'),
