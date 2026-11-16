@@ -30,3 +30,14 @@ body.account-page{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-seri
 .profile-menu .profile-menu-list>[role=menuitem]:hover{background:var(--ide-panel-2,var(--surface-2))}
 .profile-menu .profile-menu-list>[role=menuitem]:focus-visible{outline:2px solid var(--ide-accent,var(--accent-strong));outline-offset:-2px}
 .profile-menu .profile-menu-list>#logoutBtn{border-top:1px solid var(--ide-border,var(--border));border-radius:0;margin-top:4px;color:var(--status-error)}
+
+/* Compact shared examples, with code disclosed on demand. */
+.account-page article.shared-code-compact{padding:16px 18px;margin:16px 0;border-radius:12px}
+.shared-code-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}.shared-code-heading>div{min-width:0}
+.account-page .shared-code-heading h2{font-size:14px;line-height:1.5;margin:0;font-weight:650;overflow-wrap:anywhere}
+.account-page .shared-code-heading p{font-size:11px;line-height:1.6;margin:5px 0 0;color:var(--muted);overflow-wrap:anywhere}
+.account-page .shared-code-heading .copy-shared{flex:none;margin:0;padding:9px 13px;min-height:38px;font-size:12px;font-weight:500;background:var(--surface-2);color:var(--text)}
+.shared-code-disclosure{margin-top:10px}.shared-code-disclosure summary{width:fit-content;color:var(--accent-strong);cursor:pointer;font:12px/1.6 system-ui;min-height:24px;padding:2px 0}
+.shared-code-disclosure summary:focus-visible{outline:2px solid var(--accent-strong);outline-offset:3px;border-radius:3px}
+.account-page .shared-code-compact .shared-code-management{display:block;margin:10px 0 0}.account-page .shared-code-compact .shared-code-management button{padding:6px 10px;min-height:32px;font-size:11px}
+@media(max-width:480px){.account-page article.shared-code-compact{padding:14px}.shared-code-heading{gap:10px}.account-page .shared-code-heading .copy-shared{padding:8px;font-size:11px}}
