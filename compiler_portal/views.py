@@ -18,6 +18,8 @@ class CompilerLogin(LoginView):
     def get_success_url(self):
         user = getattr(getattr(self, 'request', None), 'user', None)
         if user is not None and user.is_authenticated:
+            if self.login_role == 'Teacher' and user.has_portal_role('TEACHER') and not user.is_superuser:
+                return '/portal/teacher/'
             if user.is_active and user.is_staff and (user.is_superuser or user.has_portal_role('ADMIN')):
                 return '/admin/'
             if user.has_portal_role('TEACHER') and not user.is_superuser:
@@ -28,7 +30,7 @@ class CompilerLogin(LoginView):
         return '/oracle-sql/'
     def form_valid(self, form):
         response = super().form_valid(form)
-        self.request.session['portal_active_role'] = 'ADMIN' if self.request.user.is_superuser or self.request.user.has_portal_role('ADMIN') else 'TEACHER' if self.request.user.has_portal_role('TEACHER') else self.request.user.role
+        self.request.session['portal_active_role'] = 'TEACHER' if self.login_role == 'Teacher' and self.request.user.has_portal_role('TEACHER') else 'ADMIN' if self.request.user.is_superuser or self.request.user.has_portal_role('ADMIN') else 'TEACHER' if self.request.user.has_portal_role('TEACHER') else self.request.user.role
         self.request.session.set_expiry(0)
         return response
 
