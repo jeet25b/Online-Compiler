@@ -19,26 +19,19 @@ def visible_codes(user):
     records=SharedCompilerCode.objects.all()
     if user.is_superuser or user.has_portal_role('ADMIN'):
         return records
-    classes=Enrollment.objects.filter(student=user,active=True).values('class_section_id')
-    audience=Q(all_students=True,class_section__isnull=True,lab__isnull=True,student__isnull=True) | Q(student=user) | Q(class_section_id__in=classes,student__isnull=True,lab__isnull=True)
     if can_publish(user):
-        return records.filter(Q(created_by=user) | (audience & Q(published=True)))
-    return records.filter(audience,published=True)
+        return records.filter(Q(created_by=user) | Q(published=True))
+    return records.filter(published=True)
+
 
 
 class SharedCodeForm(forms.ModelForm):
     class Meta:
         model=SharedCompilerCode
-        fields=('title','editor_kind','code','class_section','student')
+        fields=('title','editor_kind','code')
         widgets={'code':forms.Textarea(attrs={'rows':12,'spellcheck':'false'})}
     def __init__(self,*args,user=None,**kwargs):
         super().__init__(*args,**kwargs)
-        self.fields['class_section'].help_text='Optional: choose a class, or leave both recipient fields empty to share with all students.'
-        self.fields['student'].help_text='Optional: choose one student. Choose either a class or a student.'
-        admin=user and (user.is_superuser or user.has_portal_role('ADMIN'))
-        classes=ClassSection.objects.all() if admin else ClassSection.objects.filter(pk__in=TeacherAssignment.objects.filter(teacher=user).values('class_section_id'))
-        self.fields['class_section'].queryset=classes.distinct()
-        self.fields['student'].queryset=PortalUser.objects.filter(role='STUDENT') if admin else PortalUser.objects.filter(role='STUDENT',pk__in=Enrollment.objects.filter(class_section__in=classes,active=True).values('student_id')).distinct()
     def clean_code(self):
         code=self.cleaned_data['code']
         if len(code.encode())>256*1024:raise forms.ValidationError('Code must be at most 256 KB.')
@@ -69,7 +62,10 @@ def shared_code(request):
         if form.is_valid():
             code=form.save(commit=False)
             code.created_by=request.user
-            code.all_students=not (code.class_section_id or code.student_id)
+            code.all_students=True
+            code.class_section=None
+            code.student=None
+            code.lab=None
             code.published=True
             code.save()
             return redirect('compiler_shared_page')

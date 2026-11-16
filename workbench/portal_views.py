@@ -1286,12 +1286,7 @@ def student_dashboard(request):
         | Q(student=request.user)
         | Q(class_section_id__in=Subquery(enrolled_class_ids))
     ).order_by("-created_at")[:4]
-    shared_code = SharedCompilerCode.objects.filter(published=True).filter(
-        Q(class_section__isnull=True, student__isnull=True)
-        | Q(student=request.user)
-        | Q(class_section_id__in=Subquery(enrolled_class_ids))
-        | Q(all_students=True)
-    ).select_related("created_by", "class_section", "class_section__course").order_by("-created_at")[:20]
+    shared_code = SharedCompilerCode.objects.filter(published=True).select_related("created_by", "class_section", "class_section__course").order_by("-created_at")[:20]
     context = {
         "user": request.user,
         "portal_role": PortalUser.Role.STUDENT,

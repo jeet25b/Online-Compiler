@@ -1691,13 +1691,7 @@ def compiler_shared_code(request):
     from .models import Enrollment, SharedCompilerCode
     from .portal_views import _active_portal_role
     if _active_portal_role(request) != "STUDENT": return json_error("Shared student code is available to student accounts.", 403)
-    enrolled_class_ids = Enrollment.objects.filter(student=request.user, active=True).values("class_section_id")
-    records = SharedCompilerCode.objects.filter(published=True).filter(
-        Q(all_students=True)
-        | Q(student=request.user)
-        | Q(class_section_id__in=Subquery(enrolled_class_ids))
-        | Q(lab__class_section_id__in=Subquery(enrolled_class_ids))
-    ).select_related("created_by").order_by("-created_at")[:50]
+    records = SharedCompilerCode.objects.filter(published=True).select_related("created_by").order_by("-created_at")[:100]
     return JsonResponse({"items": [{
         "id": item.pk,
         "title": item.title,

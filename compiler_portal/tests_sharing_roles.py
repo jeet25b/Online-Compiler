@@ -27,9 +27,9 @@ class SharingRoleTests(TestCase):
         target=SharedCompilerCode.objects.create(created_by=self.teacher,title='Private',code='select 1 from dual',editor_kind='worksheet',student=self.student)
         hidden=SharedCompilerCode.objects.create(created_by=self.teacher,title='Draft',code='select 1 from dual',editor_kind='worksheet',all_students=True,published=False)
         self.assertIn(target,visible_codes(self.student))
-        self.assertNotIn(target,visible_codes(self.stranger))
+        self.assertIn(target,visible_codes(self.stranger))
         self.assertNotIn(hidden,visible_codes(self.student))
-    def test_teacher_cannot_target_unassigned_student(self):
-        form=SharedCodeForm({'title':'Private','editor_kind':'worksheet','code':'select 1 from dual','student':self.stranger.pk},user=self.teacher)
-        self.assertFalse(form.is_valid())
-        self.assertIn('student',form.errors)
+    def test_new_form_has_global_audience(self):
+        form=SharedCodeForm(user=self.teacher)
+        self.assertNotIn('student',form.fields)
+        self.assertNotIn('class_section',form.fields)
