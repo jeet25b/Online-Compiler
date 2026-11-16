@@ -56,5 +56,5 @@ class TeacherLoginForm(IdentifierLoginForm):
 class AdminLoginForm(IdentifierLoginForm):
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)
-        if not (user.is_superuser or user.has_portal_role('ADMIN')):
+        if not (user.is_staff and (user.is_superuser or user.has_portal_role('ADMIN'))):
             raise forms.ValidationError('This sign-in page is for administrator accounts.', code='role_mismatch')
