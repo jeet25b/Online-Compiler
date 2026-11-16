@@ -343,3 +343,20 @@ class CheckerReadinessTests(TestCase):
             response = page(self.request)
         self.assertContains(response, 'Selected backend is unavailable')
         self.assertNotContains(response, 'Ready to check your file')
+
+
+class AdminSandboxEntryTests(TestCase):
+    def test_superuser_admin_pages_include_sandbox_link(self):
+        user = PortalUser.objects.create_superuser(username='sandbox-admin-entry', email='entry@example.test', password='private-test-password')
+        self.client.force_login(user)
+        for path in ['/admin/', '/admin/workbench/']:
+            response = self.client.get(path)
+            self.assertContains(response, '/compiler/file-checker/?view=sandbox-settings')
+            self.assertContains(response, 'Sandbox settings')
+
+    def test_staff_user_does_not_get_superuser_sandbox_link(self):
+        user = PortalUser.objects.create_user(username='sandbox-staff-entry', is_staff=True)
+        self.client.force_login(user)
+        response = self.client.get('/admin/')
+        self.assertEqual(response.status_code, 302)
+        self.assertNotIn(b'/compiler/file-checker/?view=sandbox-settings', response.content)

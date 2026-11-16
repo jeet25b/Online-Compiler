@@ -30,7 +30,7 @@ BOOT = r"""<script>
   const link=event.target instanceof Element?event.target.closest('a[href]'):null;
   if(!link||link.hasAttribute('download')||(link.target&&link.target!=='_self'))return;
   const url=new URL(link.href,location.href);
-  const csrf=document.querySelector('[name=csrfmiddlewaretoken]')?.value||decodeURIComponent(document.cookie.match(/(?:^|; )csrftoken=([^;]*)/)?.[1]||'');
+  const csrf=document.querySelector('[name=csrfmiddlewaretoken]')?.value||decodeURIComponent(document.cookie.match(/(?:^|; )ora_csrf=([^;]*)/)?.[1]||'');
   if(url.origin!==location.origin||!protectedPaths.has(url.pathname)||!read()||!csrf)return;
   event.preventDefault();
   if(url.href===location.href)return;
@@ -94,7 +94,16 @@ class CompilerTabMiddleware:
         if page and not valid:
             # Navigation cannot attach a custom header. Bootstrap from tab-only
             # storage before returning any authenticated compiler document.
-            script = r"""<script>(async()=>{try{const token=sessionStorage.getItem('compiler-tab-key-v1');if(token){const response=await fetch(location.href,{headers:{'X-Compiler-Tab':token},cache:'no-store'});if(response.ok&&response.headers.get('X-Compiler-Tab-Verified')==='1'){const html=await response.text();document.open();document.write(html);document.close();return;}}}catch(error){}try{const ended=await fetch('/compiler-tab/end',{method:'POST',credentials:'same-origin'});if(!ended.ok)throw new Error('Session reset failed');location.replace(LOGIN);}catch(error){document.body.textContent='Unable to verify your session. Check your connection, then refresh this page.';}})();</script>""".replace('LOGIN',repr(login))
+            script = r"""<script>(async()=>{try{const token=sessionStorage.getItem('compiler-tab-key-v1');if(token){const response=await fetch(location.href,{headers:{'X-Compiler-Tab':token},cache:'no-store'});if(response.ok&&response.headers.get('X-Compiler-Tab-Verified')==='1'){const html=await response.text();
+const page=new DOMParser().parseFromString(html,'text/html');
+await Promise.all([...page.querySelectorAll('link[rel="stylesheet"][href]')].map(source=>new Promise(resolve=>{
+ const href=new URL(source.getAttribute('href'),location.href);
+ if(href.origin!==location.origin){resolve();return;}
+ const link=document.createElement('link');link.rel='preload';link.as='style';link.href=href.href;
+ let timer;const finish=()=>{clearTimeout(timer);resolve();};
+ link.onload=finish;link.onerror=finish;timer=setTimeout(finish,8000);document.head.append(link);
+})));
+document.open();document.write(html);document.close();return;}}}catch(error){}try{const ended=await fetch('/compiler-tab/end',{method:'POST',credentials:'same-origin'});if(!ended.ok)throw new Error('Session reset failed');location.replace(LOGIN);}catch(error){document.body.textContent='Unable to verify your session. Check your connection, then refresh this page.';}})();</script>""".replace('LOGIN',repr(login))
             response = HttpResponse(LOADING_SHELL.replace('</body>',script+'</body>'))
             response['Cache-Control'] = 'no-store'
             return response

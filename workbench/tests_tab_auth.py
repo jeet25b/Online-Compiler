@@ -61,15 +61,15 @@ class CompilerTabTests(TestCase):
         import json, re, shutil, subprocess
         if not shutil.which('node'): self.skipTest('Node is required for browser-script regression check')
         response=self.client.get('/oracle-sql/')
-        script=re.search(r'<script>(.*?)</script>',response.content.decode(),re.S).group(1)
+        script=next(code for code in re.findall(r'<script>(.*?)</script>',response.content.decode(),re.S) if 'document.write(html)' in code)
         harness = r"""
 const vm=require('vm');
 const script=JSON.parse(process.argv[1]);
 async function check(valid, resetOk){
- let writes=0, redirects=0, resets=0;
- const context={sessionStorage:{getItem:()=>valid?'a'.repeat(64):null},
- location:{href:'https://compiler.example/oracle-sql/',replace:()=>redirects++},
- document:{body:{textContent:''},open:()=>{},write:()=>writes++,close:()=>{}},
+ let writes=0, redirects=0, resets=0, stylesReady=false;
+ const context={URL,setTimeout,clearTimeout,DOMParser:class{parseFromString(){return {querySelectorAll:()=>[{getAttribute:()=>'/portal/assets/theme.css'}]};}},sessionStorage:{getItem:()=>valid?'a'.repeat(64):null},
+ location:{href:'https://compiler.example/oracle-sql/',origin:'https://compiler.example',replace:()=>redirects++},
+ document:{head:{append(link){Promise.resolve().then(()=>{stylesReady=true;link.onload();});}},createElement:()=>({}),body:{textContent:''},open:()=>{},write:()=>{if(!stylesReady)throw Error('Mounted before styles loaded');writes++;},close:()=>{}},
  fetch:async url=>{if(url==='/compiler-tab/end'){resets++;return {ok:resetOk};}return {ok:true,headers:{get:()=>'1'},text:async()=>'<html>Compiler</html>'};}};
  await vm.runInNewContext(script,context);
  if(valid && (writes!==1||redirects!==0||resets!==0))throw Error('Successful mount redirected');
@@ -105,3 +105,35 @@ class ProtectedFormTokenTests(SimpleTestCase):
         request.session={'compiler_tab_hash':digest('a'*64)}
         response=CompilerTabMiddleware(lambda r: self.fail('Invalid POST reached view'))(request)
         self.assertEqual(response.status_code,403)
+
+
+class NavigationCookieTests(SimpleTestCase):
+    def test_cookie_only_navigation_avoids_extra_fetch(self):
+        import shutil, subprocess
+        from .tab_auth import BOOT
+        if not shutil.which('node'):
+            self.skipTest('Node required')
+        harness = r'''
+const vm=require('vm'),assert=require('assert/strict');
+const handlers={},forms=[];
+class Element { closest(){return this;} hasAttribute(){return false;} }
+const link=new Element();link.href='https://compiler.example/compiler/file-checker/';link.target='';
+const document={
+ cookie:'ora_csrf=csrf-cookie-value',body:{append(form){forms.push(form);}},
+ querySelector(){return null;},
+ addEventListener(name,fn){handlers[name]=fn;},
+ createElement(){return {append(input){(this.fields||=[]).push(input);},submit(){this.submitted=true;}};}
+};
+const window={fetch(){throw Error('Navigation should not fetch');},addEventListener(){}};
+vm.runInNewContext(process.argv[1],{window,document,sessionStorage:{getItem:()=>'a'.repeat(64)},Element,URL,
+ location:{href:'https://compiler.example/oracle-sql/',origin:'https://compiler.example'},Request,Headers});
+let prevented=false;
+handlers.click({defaultPrevented:false,button:0,target:link,preventDefault(){prevented=true;}});
+assert.equal(prevented,true);assert.equal(forms.length,1);assert.equal(forms[0].submitted,true);
+assert.equal(forms[0].method,'POST');
+assert.equal(forms[0].fields.find(x=>x.name==='csrfmiddlewaretoken').value,'csrf-cookie-value');
+assert.equal(forms[0].fields.find(x=>x.name==='compiler_tab_token').value,'a'.repeat(64));
+'''
+        code = BOOT.removeprefix('<script>').removesuffix('</script>')
+        result = subprocess.run(['node', '-e', harness, code], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
