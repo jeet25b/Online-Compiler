@@ -1,3 +1,4 @@
+import logging
 from django import forms
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse, HttpResponseForbidden
@@ -6,6 +7,8 @@ from django.views.decorators.http import require_http_methods
 from django.db.models import Q
 from workbench.models import SharedCompilerCode, ClassSection, PortalUser, TeacherAssignment, Enrollment
 
+
+logger=logging.getLogger(__name__)
 
 def can_publish(user):
     return user.is_superuser or user.has_portal_role('ADMIN') or user.has_portal_role('TEACHER')
@@ -68,11 +71,15 @@ def shared_code(request):
             code.lab=None
             code.published=True
             code.save()
-            return redirect('compiler_shared_page')
+            from django.urls import reverse
+            return redirect(reverse('compiler_shared_page') + '?published=' + str(code.pk))
+        logger.warning('Shared code publish validation failed fields=%s', ','.join(sorted(form.errors)))
     items=list(visible_codes(request.user).select_related('created_by','class_section','student')[:100])
     for item in items:
         item.can_manage=allowed and (request.user.is_superuser or request.user.has_portal_role('ADMIN') or item.created_by_id==request.user.pk)
-    return render(request,'compiler_shared.html',{'form':form,'items':items,'can_publish':allowed})
+    published_id=request.GET.get('published','')
+    published_ok=published_id.isdigit() and SharedCompilerCode.objects.filter(pk=int(published_id),created_by=request.user,published=True).exists()
+    return render(request,'compiler_shared.html',{'form':form,'items':items,'can_publish':allowed,'published_ok':published_ok})
 
 
 @login_required
