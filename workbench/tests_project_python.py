@@ -209,6 +209,7 @@ END;
             self.client.connect('PCHK_TEST', 'private-password', 'db/service')
         opened.assert_called_once_with({'user': 'PCHK_TEST', 'password': 'private-password', 'dsn': 'db/service'})
         info.assert_called_once_with(self.connection, 'db/service', 'PCHK_TEST')
+        self.assertFalse(self.connection.autocommit)
 
     def test_secret_is_redacted_from_driver_error(self):
         self.client.secret = 'secret-password'

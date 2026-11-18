@@ -138,7 +138,7 @@ class SQLPlusSession:
             raise
         threading.Thread(target=self._read, daemon=True).start()
         try:
-            self._exchange('set echo off\nset verify off\nset sqlprompt ""\nset sqlblanklines on\nset escape off\nset concat .\nset cmdsep off\nset sqlprefix #\nset autocommit on\n')
+            self._exchange('set echo off\nset verify off\nset sqlprompt ""\nset sqlblanklines on\nset escape off\nset concat .\nset cmdsep off\nset sqlprefix #\nset autocommit off\n')
         except Exception:
             self.close()
             raise
@@ -440,6 +440,15 @@ def project_session(run):
                 raise
             _sessions[run.pk] = session
         return session
+
+
+def handoff_project_session(run_id, next_run_id):
+    """Keep transactions, bind values and SQL*Plus settings across shared files."""
+    with _registry_lock:
+        session = _sessions.pop(run_id, None)
+        if session is not None:
+            session.next_index = 0
+            _sessions[next_run_id] = session
 
 
 def close_project_session(run_id):

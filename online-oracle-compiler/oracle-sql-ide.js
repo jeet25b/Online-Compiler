@@ -1392,11 +1392,13 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
         saveTerminalQueue();
       }
       const queuedRequest = sqlplus ? terminalQueue?.request : null;
+      const requestStarted = performance.now();
       const response = await fetch('/api/execute', {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', ...(queuedRequest ? { 'X-Terminal-Request-Id': queuedRequest.id } : {}) },
         body: queuedRequest?.body || body
       });
       const data = await response.json();
+      data.clientDurationMs = Math.round(performance.now() - requestStarted);
       if (sqlplus && terminalPageLeaving) return {pageLeaving:true};
       responseReceived = true;
       if (response.ok && !data.disconnected && !data.sqlPlusDisconnected && !manualOracleDisconnect && executionGeneration === terminalConnectionGeneration) {
@@ -1446,7 +1448,7 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
         else if (Array.isArray(data.statementResults) && data.statementResults.length) {
           terminalEntry?.remove();
           data.statementResults.forEach((item) => appendTerminalResult(item.statement, {
-            ...data, ...item,
+            ...data, ...item, clientDurationMs: data.statementResults.length === 1 ? data.clientDurationMs : null,
             durationMs: item.durationMs ?? (data.statementResults.length === 1 ? data.durationMs : undefined),
           }, item.error || null));
         } else appendTerminalResult(statement, data, null, terminalEntry);
@@ -1617,6 +1619,14 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
       const timing = document.createElement('div');
       timing.className = 'terminal-execution-time';
       timing.textContent = `Execution time: ${Math.round(data.durationMs)} ms`;
+      if (typeof data.clientDurationMs === 'number' && Number.isFinite(data.clientDurationMs) && data.clientDurationMs >= 0) {
+        timing.textContent += ` · Response: ${Math.round(data.clientDurationMs)} ms`;
+      }
+      if (data.requestTimings) {
+        const t = data.requestTimings;
+        timing.textContent += ` · History: ${t.schemaHistoryMs} ms · Activity: ${t.portalHistoryMs} ms · Server: ${t.serverMs} ms`;
+        timing.setAttribute('data-theme-tooltip', `Server: ${t.serverMs} ms · Statement: ${t.statementMs} ms · Queue: ${t.queueMs} ms · Schema history: ${t.schemaHistoryMs} ms · Portal history: ${t.portalHistoryMs} ms`);
+      }
       entry.append(timing);
     }
     if (!existingEntry) output.insertBefore(entry, $('.terminal-prompt', output));

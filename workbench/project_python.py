@@ -43,8 +43,8 @@ class PythonProjectSession:
         }))
         try:
             connect_info(self.connection, dsn, username)
-            # Match the existing file checker default, not the worksheet setting.
-            self.connection.autocommit = True
+            # Preserve transactions and savepoints until the script commits.
+            self.connection.autocommit = False
             with self.connection.cursor() as cursor:
                 cursor.callproc('DBMS_OUTPUT.ENABLE', [200000])
         except Exception:

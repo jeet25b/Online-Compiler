@@ -46,14 +46,12 @@ def page(request):
 @login_required
 @require_http_methods(['POST'])
 def start(request):
-    if len(request.body)>300*1024: return JsonResponse({'error':'Project file is too large (maximum 256 KB).'},status=413)
-    message=prerequisite()
-    if message: return JsonResponse({'error':message},status=503)
-    try:
-        data=json.loads(request.body)
-        if not isinstance(data,dict):raise ValueError
-        if len(str(data.get('source','')).encode())>256*1024:raise ValueError
-    except (ValueError,TypeError):return JsonResponse({'error':'Upload a SQL/TXT file of at most 256 KB.'},status=400)
+    if len(request.body) > 2 * 1024 * 1024:
+        return JsonResponse({'error': 'Upload is too large. Choose up to 20 files, 256 KB per file and 1 MB total.'}, status=413)
+    message = prerequisite()
+    if message:
+        return JsonResponse({'error': message}, status=503)
+
     return project_runner.project_start(request)
 
 @login_required

@@ -10,7 +10,7 @@ from .models import OracleConnectionProfile, ProjectExecution, ProjectRunnerConf
 from .sql_lexer import split_statements, tokens
 from .views import open_oracle_connection, same_origin, connect_options, connect_info
 from .project_sqlplus import CLIENT_COMMAND as PROJECT_CLIENT_COMMAND, project_session, close_project_session, validate_sandbox, validate_project_command, SQLPlusInputRequired
-from .project_schemas import renew_schema, remove_schema, finish_previous_checks
+from .project_schemas import renew_schema, remove_schema, finish_previous_checks, handoff_shared_sandbox
 from .project_output import csv_table, describe_table
 from .project_sqlplus import command_text
 
@@ -120,6 +120,53 @@ def correction_attempts_remaining(run):
     return max(0, DEFAULT_CORRECTION_ATTEMPTS - used)
 
 
+def prepare_project_files(body):
+    """Validate the whole upload before replacing any existing check."""
+    if not isinstance(body, dict):
+        raise ValueError('Provide a file-check request object.')
+    if body.get('sandboxMode', 'separate') not in {'separate', 'shared'}:
+        raise ValueError('Choose a fresh sandbox per file or one shared sandbox.')
+    files = body.get('files') if 'files' in body else [body]
+    if not isinstance(files, list) or not 1 <= len(files) <= 20:
+        raise ValueError('Choose between 1 and 20 SQL/TXT files.')
+    prepared, total = [], 0
+    for item in files:
+        if not isinstance(item, dict):
+            raise ValueError('Each file must contain a file name and SQL text.')
+        name = str(item.get('fileName') or '')
+        if name and not name.lower().endswith(('.sql', '.txt')):
+            raise ValueError(f'{name}: Choose a .sql or .txt file.')
+        source = item.get('source') or ''
+        if not isinstance(source, str):
+            raise ValueError(f'{name}: File content must be text.')
+        if len(source.encode('utf-8')) > 256 * 1024:
+            raise ValueError(f'{name}: Each file must be at most 256 KB.')
+        total += len(source.encode('utf-8'))
+        if total > 1024 * 1024:
+            raise ValueError('Selected files must total no more than 1 MB.')
+        ignored_entries = []
+        try:
+            statements, ignored_text = project_file_content(source, ignored_entries)
+            if not statements:
+                raise ValueError('No executable statements found.')
+        except ValueError as exc:
+            raise ValueError(f'{name or "File"}: {exc}') from exc
+        prepared.append(dict(name=name[:255], source=source, statements=statements,
+                             state={'ignoredText': ignored_text, 'ignoredEntries': ignored_entries}))
+    return prepared
+
+
+def project_batch_summary(run):
+    ids = (run.workspace_state or {}).get('batchRunIds', [])
+    if not ids:
+        return []
+    # Scope every lookup to the original owner; do not query Oracle JSON keys.
+    siblings = ProjectExecution.objects.filter(pk__in=ids, owner_id=run.owner_id, activity_kind='file').order_by('pk')
+    return [{'id': item.pk, 'fileName': item.original_file_name or item.name,
+             'status': item.status, 'nextIndex': item.next_index, 'totalStatements': len(item.statements)}
+            for item in siblings if not (item.workspace_state or {}).get('reportDeleted')]
+
+
 def _payload(run):
     state = run.workspace_state or {}
     ignored_entries = state.get('ignoredEntries', [])
@@ -159,7 +206,7 @@ def _payload(run):
             if correlations and not item['inputs'] and item.get('status') == 'input':
                 item['status'] = 'ready'
         results.append(item)
-    return {"id": run.pk, "name": run.name, "status": run.status, "nextIndex": run.next_index,
+    return {"id": run.pk, "name": run.name, "fileName": run.original_file_name, "sandboxMode": state.get("sandboxMode", "separate"), "sandboxTransferred": bool(state.get("schemaTransferredTo")), "batchRuns": project_batch_summary(run), "status": run.status, "nextIndex": run.next_index,
             "correctionAttemptsRemaining": correction_attempts_remaining(run), "correctionAttemptLimit": DEFAULT_CORRECTION_ATTEMPTS,
             "statements": run.statements, "results": results,
             "ignoredText": (run.workspace_state or {}).get('ignoredText', []),
@@ -430,17 +477,14 @@ def project_start(request):
     if not _can_run(request): return JsonResponse({"error": "Sign in to check a project."}, status=403)
     try:
         body = json.loads(request.body or "{}")
-        source = str(body.get("source") or "")
+        prepared = prepare_project_files(body)
+    except (ValueError, TypeError) as exc:
+        return JsonResponse({'error': str(exc)}, status=400)
+    try:
         configuration = ProjectRunnerConfiguration.objects.select_related("sandbox_connection").get(pk=1)
         profile = configuration.sandbox_connection
-    except (ValueError, TypeError, json.JSONDecodeError, ProjectRunnerConfiguration.DoesNotExist):
+    except ProjectRunnerConfiguration.DoesNotExist:
         return JsonResponse({"error": "The shared project sandbox has not been configured by a portal administrator yet."}, status=503)
-    try:
-        ignored_entries = []
-        statements, ignored_text = project_file_content(source, ignored_entries)
-    except ValueError as exc:
-        return JsonResponse({"error": str(exc)}, status=400)
-    if not statements: return JsonResponse({"error": "No executable statements found."}, status=400)
     from .portal_views import _active_portal_role
     role = _active_portal_role(request)
     student = request.user if role == 'STUDENT' else None
@@ -456,15 +500,29 @@ def project_start(request):
     from django.db import transaction
     with transaction.atomic():
         finish_previous_checks(request.user)
-        run = ProjectExecution.objects.create(owner=request.user, student=student, name=str(body.get("name") or "Project file"),
-            original_file_name=str(body.get('fileName') or '')[:255],
-            queue_role='TEACHER' if request.user.is_staff or role in {'TEACHER','ADMIN'} else 'STUDENT',
-            sandbox_connection=profile, source_text=source, statements=statements,
-            workspace_state={'ignoredText': ignored_text, 'ignoredEntries': ignored_entries})
+        runs = []
+        for item in prepared:
+            run = ProjectExecution.objects.create(owner=request.user, student=student,
+                name=(item['name'] if len(prepared) > 1 else str(body.get('name') or item['name'] or 'Project file'))[:180],
+                original_file_name=item['name'],
+                queue_role='TEACHER' if request.user.is_staff or role in {'TEACHER','ADMIN'} else 'STUDENT',
+                sandbox_connection=profile, source_text=item['source'], statements=item['statements'],
+                workspace_state={**item['state'], 'sandboxMode': body.get('sandboxMode', 'separate')})
+            runs.append(run)
+        if len(runs) > 1:
+            ids = [run.pk for run in runs]
+            for run in runs:
+                run.workspace_state['batchRunIds'] = ids
+                if body.get('sandboxMode') == 'shared':
+                    run.workspace_state['schemaBrokerRunId'] = ids[0]
+                run.save(update_fields=['workspace_state'])
         from .project_queue import enqueue
-        transaction.on_commit(lambda: enqueue(run, {}))
+        for run in runs:
+            transaction.on_commit(lambda run=run: enqueue(run, {}))
+    run = runs[0]
     run.refresh_from_db()
     return JsonResponse(_payload(run), status=201)
+
 
 
 @login_required
@@ -490,9 +548,18 @@ def project_resume(request, run_id):
         payload = {}
     if not isinstance(payload, dict):
         return JsonResponse({'error': 'Provide an object containing correction or variable values.'}, status=400)
+    if payload.get('skipStatement') is True:
+        if run.activity_kind != 'file':
+            return JsonResponse({'error': 'Skipping statements is available only for file checks.'}, status=403)
+        if (run.status != ProjectExecution.Status.PAUSED or type(payload.get('skipIndex')) is not int
+                or payload['skipIndex'] != run.next_index):
+            return JsonResponse({'error': 'The statement has changed. Refresh its progress before skipping.'}, status=409)
+        payload = {'skipStatement': True, 'skipIndex': run.next_index,
+                   'skipIncorrectStatements': payload.get('skipIncorrectStatements') is True}
     current_result = next((row for row in reversed(run.results or [])
                            if row.get('index') == run.next_index), {})
     if (run.status == ProjectExecution.Status.PAUSED
+            and payload.get('skipStatement') is not True
             and current_result.get('status') == 'error'
             and not current_result.get('inputs')
             and not str(payload.get('correction') or '').strip()):
@@ -514,6 +581,25 @@ def project_resume(request, run_id):
     enqueue(run, payload)
     run.refresh_from_db()
     return JsonResponse(_payload(run), status=202)
+
+
+def skip_project_statement(run, client, payload):
+    if payload.get('skipStatement') is not True:
+        return
+    index = run.next_index
+    current = next((row for row in reversed(run.results or []) if row.get('index') == index), {})
+    if (run.activity_kind != 'file' or type(payload.get('skipIndex')) is not int
+            or payload['skipIndex'] != index or index >= len(run.statements)
+            or current.get('status') not in {'error', 'input'}):
+        raise ValueError('Only the current failed or input-waiting file statement can be skipped.')
+    if payload.get('skipIncorrectStatements') is True:
+        run.workspace_state = {**(run.workspace_state or {}), 'skipIncorrectStatements': True}
+    run.results.append({'index': index, 'status': 'skipped', 'statement': run.statements[index],
+                        'output': 'Skipped by user; this statement was not retried.'})
+    run.next_index += 1
+    client.next_index = run.next_index
+    client.pending_inputs = []
+    run.save(update_fields=['results', 'next_index', 'workspace_state', 'updated_at'])
 
 
 def execute_project_run(run, payload):
@@ -539,6 +625,7 @@ def execute_project_run(run, payload):
         if run.schema_expires_at and run.schema_expires_at <= timezone.now():
             raise ValueError('This file schema has expired. Start a new file check.')
         renew_schema(run)
+        skip_project_statement(run, client, payload)
         failed_before = any(row.get('index') == run.next_index and row.get('status') == 'error' for row in run.results)
         if run.activity_kind == 'file' and failed_before:
             if correction_attempts_remaining(run) == 0:
@@ -617,16 +704,24 @@ def execute_project_run(run, payload):
                 pending = getattr(client, 'pending_inputs', [])
                 retry_inputs = pending if isinstance(pending, list) else []
                 run.results.append({"index": index, "status": "error", "error": str(exc), "statement": statement, "inputs": retry_inputs})
+                if (run.activity_kind == 'file'
+                        and (run.workspace_state or {}).get('skipIncorrectStatements') is True
+                        and not retry_inputs):
+                    skip_project_statement(run, client, {'skipStatement': True, 'skipIndex': index})
+                    renew_schema(run)
+                    continue
                 run.status = ProjectExecution.Status.PAUSED
                 run.save(update_fields=("results", "status", "updated_at"))
                 return JsonResponse(_payload(run), status=422)
         if ProjectExecution.objects.filter(pk=run.pk, status=ProjectExecution.Status.CANCELLED).exists():
             return JsonResponse({"error": "This file check was replaced by a newer check."}, status=409)
         if run.activity_kind == 'file':
+            transferred = handoff_shared_sandbox(run)
             run.status = ProjectExecution.Status.COMPLETED
             run.save(update_fields=("status", "updated_at"))
-            close_project_session(run.pk)
-            remove_schema(run)
+            if not transferred:
+                close_project_session(run.pk)
+                remove_schema(run)
         else:
             run.status = ProjectExecution.Status.READY
             run.save(update_fields=('status','updated_at'))
