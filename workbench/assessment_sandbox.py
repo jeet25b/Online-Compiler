@@ -140,7 +140,7 @@ def assessment_page(request, kind, item_id):
 def checked_statements(source):
     if not isinstance(source,str) or len(source) > 200000:
         raise ValueError('SQL must be text up to 200,000 characters.')
-    statements = split_statements(source,sqlplus=True,client_command=PROJECT_CLIENT_COMMAND)
+    statements = split_statements(source, sqlplus=True, client_command=PROJECT_CLIENT_COMMAND, infer_block_end=True)
     for statement in statements:
         validate_project_command(statement)
     return statements

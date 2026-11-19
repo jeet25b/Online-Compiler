@@ -364,6 +364,12 @@ class SQLPlusSession:
                 r"^[ \t]*Warning:[^\r\n]+\bwith compilation errors\.[ \t]*\r?$",
                 output, re.I | re.M,
             ):
+                try:
+                    diagnostics = self._exchange('SHOW ERRORS\n')
+                except SQLPlusError as exc:
+                    diagnostics = str(exc)
+                if diagnostics and diagnostics.strip().lower() not in {"no errors.", "no errors"}:
+                    output += "\n\n" + diagnostics
                 raise SQLPlusError(output)
         return output or ('Project script requested exit.' if exited else ''), exited
 

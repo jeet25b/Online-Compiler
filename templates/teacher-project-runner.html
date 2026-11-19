@@ -359,6 +359,17 @@
 }
 
 /* Professional Error Callout */
+.project-missing-slash {
+  margin: 6px 0 0;
+  color: var(--compiler-warning-text, var(--status-warning));
+  font-size: 12px;
+}
+.project-run-error-pro.is-compile-warning,
+.project-run-error:has(.project-compile-warning-text) {
+  color: var(--compiler-warning-text, var(--status-warning));
+  border-color: var(--status-warning);
+  background: color-mix(in srgb, var(--status-warning) 10%, var(--surface));
+}
 .project-run-error-pro {
   display: flex;
   gap: 12px;
@@ -543,6 +554,13 @@ function renderResults(results, target, statements = [], ignoredEntries = []) {
       li.append(sql);
     }
 
+    if (result.missingSlash) {
+      const warning = document.createElement('p');
+      warning.className = 'project-missing-slash';
+      warning.textContent = 'Warning: Missing / after PL/SQL block. Executed successfully.';
+      li.append(warning);
+    }
+
     // Table or Text output
     if (result.table?.columns) {
       appendDataTable(result.table, li);
@@ -556,7 +574,7 @@ function renderResults(results, target, statements = [], ignoredEntries = []) {
     // Retain error details beside each failed statement and correction attempt.
     if (result.error) {
       const errorDiv = document.createElement('div');
-      errorDiv.className = 'project-run-error-pro';
+      errorDiv.className = /^\s*Warning:/i.test(result.error) ? 'project-run-error-pro is-compile-warning' : 'project-run-error-pro';
       
       const iconSpan = document.createElement('span');
       iconSpan.className = 'ora-icon';
@@ -564,7 +582,7 @@ function renderResults(results, target, statements = [], ignoredEntries = []) {
 
       const textDiv = document.createElement('div');
       // Format ORA-XXXXX code if present
-      const matchOra = result.error.match(/\b(ORA-\d+|SP2-\d+|PLS-\d+):?/i);
+      const matchOra = /^\s*Warning:/i.test(result.error) ? null : result.error.match(/\b(ORA-\d+|SP2-\d+|PLS-\d+):?/i);
       if (matchOra) {
         const code = matchOra[1];
         const desc = result.error.replace(matchOra[0], '').trim();
@@ -576,6 +594,7 @@ function renderResults(results, target, statements = [], ignoredEntries = []) {
         textDiv.append(badge, description);
       } else {
         textDiv.textContent = result.error;
+        textDiv.setAttribute('style', 'white-space: pre-wrap');
       }
 
       errorDiv.append(iconSpan, textDiv);
@@ -680,15 +699,28 @@ function renderProjectBatch(run){
 }
 function scheduleProjectPoll(run){if(['pending','queued','running'].includes(run.status)||(run.batchRuns||[]).some(item=>['pending','queued','running'].includes(item.status))){const id=run.id;pollTimer=setTimeout(async()=>{if(activeRun?.id!==id)return;try{const response=await fetch(`/api/teacher/project-runs/${id}`,{credentials:'same-origin',cache:'no-store'});let updated=await jsonResponse(response);if(activeRun?.id===id&&projectBatchAutoFollow&&updated.status==='completed'){const next=(updated.batchRuns||[]).find(item=>item.id!==id&&['pending','queued','running','paused'].includes(item.status));if(next){const nextResponse=await fetch(`/api/teacher/project-runs/${next.id}`,{credentials:'same-origin',cache:'no-store'});updated=await jsonResponse(nextResponse)}}if(activeRun?.id===id)showRun(updated)}catch(error){if(activeRun?.id===id){showRun(activeRun);errorNode.hidden=false;errorNode.textContent=`Could not update execution progress: ${error.message} Retrying…`}}},2000)}}
 let projectRenderedRun=null;
-function showRun(run){clearTimeout(pollTimer);const previous=projectRenderedRun;const preserveEditor=previous?.id===run.id&&previous.status==='paused'&&run.status==='paused'&&previous.nextIndex===run.nextIndex&&previous.readOnlyReport===run.readOnlyReport&&JSON.stringify(previous.results||[])===JSON.stringify(run.results||[])&&JSON.stringify(previous.statements||[])===JSON.stringify(run.statements||[]);activeRun=run;projectRenderedRun=run;if(!assessmentContext){try{sessionStorage.setItem('project-file-selection',JSON.stringify({runId:run.id}))}catch(error){}}renderProjectBatch(run);if(preserveEditor){const failure=projectRunFailure(run);errorNode.hidden=!failure;errorNode.textContent=failure?.error||'';scheduleProjectPoll(run);return;}if(assessmentContext)updateAssessmentControls();out.hidden=false;const ignoredNode=document.querySelector('#projectIgnoredText'),ignoredText=Array.isArray(run.ignoredText)?run.ignoredText.filter(Boolean):[];renderProjectIgnoredText(ignoredText,ignoredNode,document.querySelector('#projectQuestionLabels'));statusNode.textContent=run.status;const displayResults=[...(run.results||[])];let followIndex=null;if(run.status==='running'&&Number.isInteger(run.nextIndex)&&run.nextIndex<run.statements.length){followIndex=run.nextIndex;if(!displayResults.some(item=>item.index===followIndex))displayResults.push({index:followIndex,status:'running'})}else if(run.status==='paused'){followIndex=run.nextIndex;if(!displayResults.some(item=>item.index===followIndex)){const failed=displayResults.slice().reverse().find(item=>item.status==='error'||item.status==='input');followIndex=failed?.index??null}}const latestExecuted = !assessmentContext && displayResults.findLast(item =>
+function showProjectRunError(message) {
+  errorNode.textContent = message;
+  if (!/^\s*Warning:/i.test(message)) return;
+  const warning = document.createElement('span');
+  warning.className = 'project-compile-warning-text';
+  warning.textContent = message;
+  errorNode.replaceChildren(warning);
+}
+function showRun(run){clearTimeout(pollTimer);const previous=projectRenderedRun;const preserveEditor=previous?.id===run.id&&previous.status==='paused'&&run.status==='paused'&&previous.nextIndex===run.nextIndex&&previous.readOnlyReport===run.readOnlyReport&&JSON.stringify(previous.results||[])===JSON.stringify(run.results||[])&&JSON.stringify(previous.statements||[])===JSON.stringify(run.statements||[]);activeRun=run;projectRenderedRun=run;if(!assessmentContext){try{sessionStorage.setItem('project-file-selection',JSON.stringify({runId:run.id}))}catch(error){}}renderProjectBatch(run);if(preserveEditor){const failure=projectRunFailure(run);errorNode.hidden=!failure;showProjectRunError(failure?.error||'');scheduleProjectPoll(run);return;}if(assessmentContext)updateAssessmentControls();out.hidden=false;const ignoredNode=document.querySelector('#projectIgnoredText'),ignoredText=Array.isArray(run.ignoredText)?run.ignoredText.filter(Boolean):[];renderProjectIgnoredText(ignoredText,ignoredNode,document.querySelector('#projectQuestionLabels'));statusNode.textContent=run.status;const displayResults=[...(run.results||[])];let followIndex=null;if(run.status==='running'&&Number.isInteger(run.nextIndex)&&run.nextIndex<run.statements.length){followIndex=run.nextIndex;if(!displayResults.some(item=>item.index===followIndex))displayResults.push({index:followIndex,status:'running'})}else if(run.status==='paused'){followIndex=run.nextIndex;if(!displayResults.some(item=>item.index===followIndex)){const failed=displayResults.slice().reverse().find(item=>item.status==='error'||item.status==='input');followIndex=failed?.index??null}}const latestExecuted = !assessmentContext && displayResults.findLast(item =>
   ['success', 'error'].includes(item.status) && Number.isInteger(item.index) && item.index < run.statements.length);
 if (latestExecuted && run.status !== 'paused') followIndex = latestExecuted.index;
-renderResults(assessmentExecutionResults(run,displayResults),steps,run.statements,assessmentContext?[]:run.ignoredEntries||[]);
+const successfulStatements = new Set();
+const visibleResults = assessmentContext || run.readOnlyReport ? displayResults : displayResults.slice().reverse().filter(item => {
+  if (item.status === 'success') successfulStatements.add(item.index);
+  return !(successfulStatements.has(item.index) && item.status === 'error' && /^\s*Warning:.*compilation errors/i.test(item.error || ''));
+}).reverse();
+renderResults(assessmentExecutionResults(run,visibleResults),steps,run.statements,assessmentContext?[]:run.ignoredEntries||[]);
 if(followIndex!==null){
 const matchingStatements = [...steps.querySelectorAll(`[data-statement-index="${followIndex}"]`)];
 const activeStatement = latestExecuted && run.status !== 'paused'
   ? matchingStatements.findLast(item => item.dataset.status === latestExecuted.status)
-  : matchingStatements.at(-1);if(activeStatement){activeStatement.dataset.current='true';const followKey=`${run.id}:${followIndex}:${run.status}:${activeStatement.dataset.status}:${matchingStatements.length}`;if(window.projectCheckFollowKey!==followKey){window.projectCheckFollowKey=followKey;requestAnimationFrame(()=>activeStatement.scrollIntoView({behavior:'smooth',block:'center'}))}}}const failure=projectRunFailure(run),needsRestart=projectRunNeedsRestart(run);document.querySelector('#projectRestart').hidden=!needsRestart||!!assessmentContext||!!run.readOnlyReport;errorNode.hidden=!failure;errorNode.textContent=failure?.error||'';const pending=run.status==='paused'?(run.results||[]).at(-1)?.inputs||[]:[];document.querySelector('#projectClearVariables')?.remove();variableFields.replaceChildren();variableFields.hidden=!pending.length;for(const item of pending){const label=document.createElement('label');label.dataset.kind=item.kind;label.dataset.name=item.name;label.append(document.createTextNode(`${item.kind==='bind'?':':'&'}${item.name}`));const input=document.createElement('input');input.type='text';input.maxLength=1000;input.autocomplete='off';input.setAttribute('aria-label',`Value for ${item.name}`);label.append(input);if(item.kind==='bind'){const select=document.createElement('select');select.setAttribute('aria-label',`Type for ${item.name}`);for(const [value,text] of [['VARCHAR2','Text'],['NUMBER','Number']]){const option=document.createElement('option');option.value=value;option.textContent=text;select.append(option)}label.append(select)}variableFields.append(label)}if(pending.length){fillProjectVariables();appendProjectVariableReuseControls();errorNode.hidden=!failure;statusNode.textContent=failure?'Statement failed · review the error and values':'Waiting for variable values'}correctionWrap.hidden=needsRestart||!failure||!!pending.length||!!run.readOnlyReport;correction.value=pending.length?'':failure?.statement||'';resume.hidden=needsRestart||(!failure&&!pending.length)||!!run.readOnlyReport;resume.textContent=pending.length?'Use values and continue':'Run corrected statement and continue';const skipButton=document.querySelector('#projectSkip');if(skipButton)skipButton.hidden=!!assessmentContext||!!run.readOnlyReport||needsRestart||run.status!=='paused'||(!failure&&!pending.length);const skipAllButton=document.querySelector('#projectSkipAll');if(skipAllButton)skipAllButton.hidden=!!assessmentContext||!!run.readOnlyReport||needsRestart||run.status!=='paused'||!failure;if(run.status==='queued'){statusNode.textContent='Queued · waiting for capacity; teachers have priority'}scheduleProjectPoll(run)}
+  : matchingStatements.at(-1);if(activeStatement){activeStatement.dataset.current='true';const followKey=`${run.id}:${followIndex}:${run.status}:${activeStatement.dataset.status}:${matchingStatements.length}`;if(window.projectCheckFollowKey!==followKey){window.projectCheckFollowKey=followKey;requestAnimationFrame(()=>activeStatement.scrollIntoView({behavior:'smooth',block:'center'}))}}}const failure=projectRunFailure(run),needsRestart=projectRunNeedsRestart(run);document.querySelector('#projectRestart').hidden=!needsRestart||!!assessmentContext||!!run.readOnlyReport;errorNode.hidden=!failure;showProjectRunError(failure?.error||'');const pending=run.status==='paused'?(run.results||[]).at(-1)?.inputs||[]:[];document.querySelector('#projectClearVariables')?.remove();variableFields.replaceChildren();variableFields.hidden=!pending.length;for(const item of pending){const label=document.createElement('label');label.dataset.kind=item.kind;label.dataset.name=item.name;label.append(document.createTextNode(`${item.kind==='bind'?':':'&'}${item.name}`));const input=document.createElement('input');input.type='text';input.maxLength=1000;input.autocomplete='off';input.setAttribute('aria-label',`Value for ${item.name}`);label.append(input);if(item.kind==='bind'){const select=document.createElement('select');select.setAttribute('aria-label',`Type for ${item.name}`);for(const [value,text] of [['VARCHAR2','Text'],['NUMBER','Number']]){const option=document.createElement('option');option.value=value;option.textContent=text;select.append(option)}label.append(select)}variableFields.append(label)}if(pending.length){fillProjectVariables();appendProjectVariableReuseControls();errorNode.hidden=!failure;statusNode.textContent=failure?'Statement failed · review the error and values':'Waiting for variable values'}correctionWrap.hidden=needsRestart||!failure||!!pending.length||!!run.readOnlyReport;correction.value=pending.length?'':run.correctionStatement||failure?.statement||'';resume.hidden=needsRestart||(!failure&&!pending.length)||!!run.readOnlyReport;resume.textContent=pending.length?'Use values and continue':'Run corrected statement and continue';const skipButton=document.querySelector('#projectSkip');if(skipButton)skipButton.hidden=!!assessmentContext||!!run.readOnlyReport||needsRestart||run.status!=='paused'||(!failure&&!pending.length);const skipAllButton=document.querySelector('#projectSkipAll');if(skipAllButton)skipAllButton.hidden=!!assessmentContext||!!run.readOnlyReport||needsRestart||run.status!=='paused'||!failure;if(run.status==='queued'){statusNode.textContent='Queued · waiting for capacity; teachers have priority'}scheduleProjectPoll(run)}
 form.addEventListener('submit',async event=>{event.preventDefault();const files=[...document.querySelector('#file').files];if(!files.length)return;projectBatchAutoFollow=true;const button=form.querySelector('button[type="submit"]');if(button.disabled)return;button.disabled=true;button.textContent='Starting…';try{
   if(files.some(file=>(file.size||0)>256*1024))throw new Error('Each file must be at most 256 KB.');
   if(files.length>20)throw new Error('Choose no more than 20 files.');

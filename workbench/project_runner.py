@@ -32,7 +32,7 @@ _PROJECT_SQL_STARTS = {
 }
 
 
-def project_file_content(source, ignored_positions=None):
+def project_file_content(source, ignored_positions=None, missing_slashes=None):
     """Return executable commands and a preview of ignored, unsupported text."""
     source = strip_project_citations(source)
     # SQL*Plus REM/REMARK lines are comments too; preserve line breaks for parsing.
@@ -46,7 +46,10 @@ def project_file_content(source, ignored_positions=None):
         if ignored_positions is not None:
             ignored_positions.append({"text": text[:1000], "beforeStatement": len(statements)})
 
-    for raw_statement in split_statements(source, sqlplus=True, client_command=PROJECT_CLIENT_COMMAND):
+    slash_terminated = set()
+    raw_statements = split_statements(source, sqlplus=True, client_command=PROJECT_CLIENT_COMMAND,
+                                     infer_block_end=True, slash_terminated=slash_terminated)
+    for position, raw_statement in enumerate(raw_statements):
         # Remove SQL comments without changing quoted strings or Oracle optimizer hints.
         parts, cursor = [], 0
         for token in tokens(raw_statement):
@@ -96,6 +99,11 @@ def project_file_content(source, ignored_positions=None):
             record_ignored(statement)
             continue
         validate_project_command(statement)
+        if missing_slashes is not None and position not in slash_terminated:
+            header = ' '.join(token['text'].upper() for token in statement_tokens if token['kind'] == 'word')
+            if (re.match(r'^CREATE (?:OR REPLACE )?(?:(?:NON)?EDITIONABLE )?TRIGGER\b', header)
+                    or first in {'DECLARE', 'BEGIN'} and re.search(r'\bCURSOR\s+\w+\s+IS\b', header)):
+                missing_slashes.append(len(statements))
         statements.append(statement)
     return statements, ignored[:100]
 
@@ -146,13 +154,14 @@ def prepare_project_files(body):
             raise ValueError('Selected files must total no more than 1 MB.')
         ignored_entries = []
         try:
-            statements, ignored_text = project_file_content(source, ignored_entries)
+            missing_slashes = []
+            statements, ignored_text = project_file_content(source, ignored_entries, missing_slashes)
             if not statements:
                 raise ValueError('No executable statements found.')
         except ValueError as exc:
             raise ValueError(f'{name or "File"}: {exc}') from exc
         prepared.append(dict(name=name[:255], source=source, statements=statements,
-                             state={'ignoredText': ignored_text, 'ignoredEntries': ignored_entries}))
+                             state={'ignoredText': ignored_text, 'ignoredEntries': ignored_entries, 'missingSlashes': missing_slashes}))
     return prepared
 
 
@@ -206,7 +215,13 @@ def _payload(run):
             if correlations and not item['inputs'] and item.get('status') == 'input':
                 item['status'] = 'ready'
         results.append(item)
-    return {"id": run.pk, "name": run.name, "fileName": run.original_file_name, "sandboxMode": state.get("sandboxMode", "separate"), "sandboxTransferred": bool(state.get("schemaTransferredTo")), "batchRuns": project_batch_summary(run), "status": run.status, "nextIndex": run.next_index,
+    correction_statement = None
+    if run.activity_kind == 'file' and run.status == 'paused' and run.next_index < len(run.statements):
+        blocks = split_statements(run.statements[run.next_index], sqlplus=True,
+                                  client_command=PROJECT_CLIENT_COMMAND, infer_block_end=True)
+        if len(blocks) > 1:
+            correction_statement = blocks[0]
+    return {"correctionStatement": correction_statement, "id": run.pk, "name": run.name, "fileName": run.original_file_name, "sandboxMode": state.get("sandboxMode", "separate"), "sandboxTransferred": bool(state.get("schemaTransferredTo")), "batchRuns": project_batch_summary(run), "status": run.status, "nextIndex": run.next_index,
             "correctionAttemptsRemaining": correction_attempts_remaining(run), "correctionAttemptLimit": DEFAULT_CORRECTION_ATTEMPTS,
             "statements": run.statements, "results": results,
             "ignoredText": (run.workspace_state or {}).get('ignoredText', []),
@@ -571,9 +586,8 @@ def project_resume(request, run_id):
             return JsonResponse({'error': str(exc)}, status=400)
         if not corrections:
             return JsonResponse({'error': 'Enter at least one SQL statement to replace the failed statement.'}, status=400)
-        payload['correction'] = '\n'.join(corrections)
     elif run.activity_kind != 'file' and str(payload.get('correction') or '').strip():
-        corrections = split_statements(payload['correction'], sqlplus=True, client_command=PROJECT_CLIENT_COMMAND)
+        corrections = split_statements(payload['correction'], sqlplus=True, client_command=PROJECT_CLIENT_COMMAND, infer_block_end=True)
         if len(corrections) != 1:
             return JsonResponse({'error': 'Assessment corrections must contain exactly one SQL statement.'}, status=400)
         payload['correction'] = corrections[0]
@@ -625,6 +639,18 @@ def execute_project_run(run, payload):
         if run.schema_expires_at and run.schema_expires_at <= timezone.now():
             raise ValueError('This file schema has expired. Start a new file check.')
         renew_schema(run)
+        if run.activity_kind == 'file' and run.next_index < len(run.statements):
+            # Older runs may have saved several PL/SQL blocks at a single index.
+            blocks = split_statements(run.statements[run.next_index], sqlplus=True,
+                                      client_command=PROJECT_CLIENT_COMMAND, infer_block_end=True)
+            if len(blocks) > 1:
+                run.statements[run.next_index:run.next_index + 1] = blocks
+                state = dict(run.workspace_state or {})
+                for entry in state.get('ignoredEntries', []):
+                    if entry['beforeStatement'] > run.next_index:
+                        entry['beforeStatement'] += len(blocks) - 1
+                run.workspace_state = state
+                run.save(update_fields=('statements', 'workspace_state', 'updated_at'))
         skip_project_statement(run, client, payload)
         failed_before = any(row.get('index') == run.next_index and row.get('status') == 'error' for row in run.results)
         if run.activity_kind == 'file' and failed_before:
@@ -634,11 +660,19 @@ def execute_project_run(run, payload):
                 return JsonResponse(_payload(run), status=422)
         if correction:
             if run.next_index >= len(run.statements): return JsonResponse({"error": "There is no failed statement to correct."}, status=400)
-            replacements = project_file_statements(correction) if run.activity_kind == 'file' else split_statements(correction, sqlplus=True, client_command=PROJECT_CLIENT_COMMAND)
+            missing_slashes = []
+            if run.activity_kind == 'file':
+                replacements, _ = project_file_content(correction, missing_slashes=missing_slashes)
+            else:
+                replacements = split_statements(correction, sqlplus=True, client_command=PROJECT_CLIENT_COMMAND, infer_block_end=True)
             if not replacements or (run.activity_kind != 'file' and len(replacements) != 1):
                 return JsonResponse({"error": "Enter one or more SQL statements for this file-check correction."}, status=400)
             run.statements[run.next_index:run.next_index + 1] = replacements
             state = dict(run.workspace_state or {})
+            state['missingSlashes'] = [
+                index if index < run.next_index else index + len(replacements) - 1
+                for index in state.get('missingSlashes', []) if index != run.next_index
+            ] + [run.next_index + offset for offset in missing_slashes]
             for entry in state.get("ignoredEntries", []):
                 if entry["beforeStatement"] > run.next_index:
                     entry["beforeStatement"] += len(replacements) - 1
@@ -680,6 +714,8 @@ def execute_project_run(run, payload):
                 result = {"index": index, "status": "success",
                     "statement": executed_statement if isinstance(executed_statement, str) else statement,
                     "output": output, "durationMs": round((time.monotonic()-started)*1000)}
+                if run.activity_kind == 'file' and index in (run.workspace_state or {}).get('missingSlashes', []):
+                    result['missingSlash'] = True
                 if run.activity_kind != 'file':
                     result['inputMethod'] = 'setup' if index < run.setup_statement_count else 'typed'
                 if isinstance(client.last_table, dict):
