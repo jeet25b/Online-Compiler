@@ -321,8 +321,8 @@ def portal_login_api(request):
     request.session["attendance_session_id"] = attendance.pk
     AuditEvent.objects.create(actor=user, action="login", target=user.username)
     next_page = "/portal/choose-role/" if len(roles) > 1 else _dashboard_path(roles[0])
-    if roles == [PortalUser.Role.STUDENT] and user.class_selection_required:
-        next_page = "/portal/choose-class/"
+    if roles == [PortalUser.Role.STUDENT]:
+        next_page = _student_login_destination(user)
     return JsonResponse({"ok": True, "next": next_page})
 
 
@@ -354,9 +354,24 @@ def portal_select_role(request):
     if role not in _available_portal_roles(request.user):
         return JsonResponse({"error": "Choose a role assigned to this account."}, status=403)
     request.session["portal_active_role"] = role
-    if role == PortalUser.Role.STUDENT and request.user.class_selection_required:
-        return JsonResponse({"ok": True, "next": "/portal/choose-class/"})
+    if role == PortalUser.Role.STUDENT:
+        return JsonResponse({"ok": True, "next": _student_login_destination(request.user)})
     return JsonResponse({"ok": True, "next": _dashboard_path(role)})
+
+
+def _student_enrollment_number(user):
+    number = (user.profile_data or {}).get('institution_enrollment_number')
+    if isinstance(number, str) and 0 < len(number.strip()) <= 32:
+        return number.strip()
+    return ''
+
+
+def _student_login_destination(user):
+    if not _student_enrollment_number(user):
+        return '/portal/student/enrollment-number/'
+    if user.class_selection_required:
+        return '/portal/choose-class/'
+    return _dashboard_path(PortalUser.Role.STUDENT)
 
 
 def _otp_digest(challenge_id, code):
