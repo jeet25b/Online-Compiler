@@ -13,6 +13,12 @@
   <form id="projectForm" class="project-runner-form"{% if assessment %} hidden{% endif %}>{% csrf_token %}
     <label>Project name<input id="name" maxlength="180" value="Project file" required></label>
     {% if portal_role == 'TEACHER' %}<label>Student this check is for (optional)<div class="project-student-picker" id="projectStudentPicker"><button class="project-student-trigger" id="projectStudentTrigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="projectStudentMenu">No student · my own check</button><div class="project-student-menu" id="projectStudentMenu" hidden><input id="projectCheckStudentSearch" type="search" placeholder="Search students by name or ID…" autocomplete="off" aria-label="Search students"><div class="project-student-options" id="projectStudentOptions" role="listbox" aria-label="Students"><button type="button" class="project-student-option is-selected" role="option" aria-selected="true" data-student-id="">No student · my own check</button>{% for student in project_check_students %}<button type="button" class="project-student-option" role="option" aria-selected="false" data-student-id="{{ student.pk }}">{{ student.get_full_name|default:student.username }}{% if student.student_number %} · {{ student.student_number }}{% endif %}</button>{% endfor %}<p class="project-student-empty" hidden>No matching students.</p></div></div><select id="projectCheckStudent" aria-label="Select a student for this check" hidden><option value="">No student · my own check</option>{% for student in project_check_students %}<option value="{{ student.pk }}">{{ student.get_full_name|default:student.username }}{% if student.student_number %} · {{ student.student_number }}{% endif %}</option>{% endfor %}</select></div><small>Search and choose a student to share this report with them and include it in their teacher’s reports.</small></label>{% endif %}
+    {% if portal_role == 'TEACHER' and not assessment %}
+    <label id="projectStudentUploadsField" hidden>Uploaded SQL files
+      <select id="projectStudentUploads" disabled><option value="">Select an uploaded SQL file</option></select>
+      <small id="projectStudentUploadsStatus" role="status"></small>
+    </label>
+    {% endif %}
     <label>Sandbox for next files<select id="projectSandboxMode"><option value="separate">Fresh sandbox for each file</option><option value="shared">Same sandbox for all files</option></select><small>Same sandbox keeps tables, data and session variables for the next file. Fresh sandbox checks each file independently. Files run in the displayed order; errors pause the batch.</small></label>
     <label>SQL project files<input id="file" type="file" accept=".sql,.txt" multiple required><small>Choose up to 20 .sql or .txt files (256 KB per file, 1 MB total). Each file has its own report. Files run one by one in the listed order. Fresh mode ends the sandbox between files; same-sandbox mode retains it until the batch finishes. An error pauses the batch for correction. The selected student applies to every file.</small></label>
     <button class="ui-primary-action" type="submit"{% if not checker_ready %} disabled aria-describedby="projectCheckUnavailable"{% endif %}>Start project check</button>
@@ -814,7 +820,76 @@ document.querySelector('#assessmentSaveProgress').addEventListener('click',async
 document.querySelector('#assessmentSubmit').addEventListener('click',async()=>{try{await assessmentAction('submit',{sql:editor.value,questionId:Number(select?.value)});const response=await fetch(`/api/teacher/project-runs/${activeRun.id}`,{credentials:'same-origin',cache:'no-store'});showRun(await jsonResponse(response))}catch(error){message.textContent=error.message}});
 updateAssessmentControls();setInterval(async()=>{if(activeRun&&!['completed','cancelled','queued','running'].includes(activeRun.status)){try{const response=await fetch(`/api/teacher/project-runs/${activeRun.id}`,{credentials:'same-origin',cache:'no-store'});const updated=await jsonResponse(response);if(updated.status!==activeRun.status)showRun(updated)}catch(error){message.textContent=error.message}}},15000)}
 
-restoreFileCheck().catch(error=>{document.querySelector('#projectDraftStatus').textContent='Unable to restore browser draft. Saved file results remain available in reports.'});
+async function loadProjectSubmissionFile(submission, isCurrent = () => true) {
+  const response = await fetch(`/portal/project-submissions/${submission}/code/`, {credentials:'same-origin'});
+  if (!response.ok || response.redirected) throw new Error('Unable to load the submitted SQL file.');
+  const filename = /filename="?([A-Za-z0-9_-]+\.txt)"?/i.exec(response.headers.get('Content-Disposition') || '')?.[1] || 'submission.txt';
+  const contents = await response.blob();
+  if (!isCurrent()) return;
+  const input = document.querySelector('#file');
+  setCheckFile(new File([contents], filename, {type:'text/plain'}));
+  input.dispatchEvent(new Event('change', {bubbles:true}));
+}
+const projectStudentUploads = document.querySelector('#projectStudentUploads');
+if (projectStudentSelect && projectStudentUploads) {
+  const field = document.querySelector('#projectStudentUploadsField');
+  const status = document.querySelector('#projectStudentUploadsStatus');
+  let selectionVersion = 0;
+  let uploadedFile = null;
+  const input = document.querySelector('#file');
+  async function refreshStudentUploads() {
+    const version = ++selectionVersion;
+    const student = projectStudentSelect.value;
+    if (uploadedFile && input.files[0] === uploadedFile && !activeRun) {
+      input.value = '';
+      saveSelectedFile([], false);
+      document.querySelector('#projectDraftStatus').textContent = 'Select a file for this student.';
+    }
+    uploadedFile = null;
+    field.hidden = !student;
+    projectStudentUploads.disabled = true;
+    projectStudentUploads.replaceChildren(new Option('Select an uploaded SQL file', ''));
+    status.textContent = student ? 'Loading uploaded SQL files…' : '';
+    if (!student) return;
+    try {
+      const response = await fetch(`/api/teacher/project-submissions/student/${encodeURIComponent(student)}/`, {credentials:'same-origin'});
+      if (!response.ok || response.redirected) throw new Error();
+      const {files} = await response.json();
+      if (version !== selectionVersion) return;
+      for (const file of files) {
+        const date = new Date(file.uploadedAt).toLocaleString();
+        projectStudentUploads.add(new Option(`${file.name} · ${date}`, String(file.id)));
+      }
+      projectStudentUploads.disabled = !files.length;
+      status.textContent = files.length ? '' : 'This student has no uploaded SQL files for your classes.';
+    } catch (error) {
+      if (version === selectionVersion) status.textContent = 'Unable to load uploaded SQL files.';
+    }
+  }
+  projectStudentSelect.addEventListener('change', refreshStudentUploads);
+  projectStudentUploads.addEventListener('change', async () => {
+    const submission = projectStudentUploads.value;
+    const version = selectionVersion;
+    if (!submission) return;
+    const isCurrent = () => version === selectionVersion && projectStudentUploads.value === submission;
+    try {
+      await loadProjectSubmissionFile(submission, isCurrent);
+      if (isCurrent()) uploadedFile = input.files[0];
+    } catch (error) {
+      if (isCurrent()) status.textContent = error.message;
+    }
+  });
+  if (projectStudentSelect.value) refreshStudentUploads();
+}
+restoreFileCheck().then(async () => {
+  if (assessmentContext) return;
+  const url = new URL(location.href);
+  const submission = url.searchParams.get('submission');
+  if (!submission || !/^\d+$/.test(submission)) return;
+  await loadProjectSubmissionFile(submission);
+  url.searchParams.delete('submission');
+  history.replaceState(history.state, '', url);
+}).catch(error=>{document.querySelector('#projectDraftStatus').textContent='Unable to restore browser draft. Saved file results remain available in reports.'});
 
 const sandboxIndicator=document.querySelector('#projectSandboxIndicator');setInterval(()=>{if(!sandboxIndicator||!activeRun)return;const continuing=activeRun.sandboxMode==='shared'&&activeRun.sandboxTransferred&&(activeRun.batchRuns||[]).some(item=>!['completed','cancelled'].includes(item.status)),active=activeRun.sandboxActive===true,waiting=!active&&['pending','queued','running'].includes(activeRun.status);sandboxIndicator.dataset.state=active?'active':waiting||continuing?'waiting':'ended';sandboxIndicator.lastElementChild.textContent=continuing?'Same sandbox retained for next file':active?'Sandbox active · reserved for this check':activeRun.status==='queued'?'Waiting for sandbox capacity · this check is queued':['pending','running'].includes(activeRun.status)?'Preparing your sandbox…':'Sandbox ended · available to other users';},500);
 

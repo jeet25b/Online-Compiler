@@ -16,10 +16,11 @@
       {% if portal_role == "TEACHER" %}<a class="side-link project-lab-file-sub-link{% if is_gradebook_page %} active{% endif %}" href="/portal/gradebook/" data-icon="grades">Gradebook</a><a class="side-link project-lab-file-sub-link{% if is_classwork_calendar_page %} active{% endif %}" href="/portal/classwork/calendar/" data-icon="calendar">Work calendar</a>{% endif %}
     </div>
   </details>
-  <details class="sidebar-nav-group"{% if is_project_check_page or is_project_lab_files_page %} open{% endif %}>
-    <summary class="side-link{% if is_project_check_page or is_project_lab_files_page %} active{% endif %}" data-icon="file">Project/Lab File<span class="sidebar-group-chevron" aria-hidden="true">›</span></summary>
+  <details class="sidebar-nav-group"{% if is_project_check_page or is_project_lab_files_page or is_project_submissions_page %} open{% endif %}>
+    <summary class="side-link{% if is_project_check_page or is_project_lab_files_page or is_project_submissions_page %} active{% endif %}" data-icon="file">Project/Lab File<span class="sidebar-group-chevron" aria-hidden="true">›</span></summary>
     <div class="sidebar-group-links">
-      <a class="side-link project-lab-file-sub-link{% if is_project_lab_files_page %} active{% endif %}" href="/portal/project-lab-files/" data-icon="file">Shared files</a>
+      <a class="side-link project-lab-file-sub-link{% if is_project_lab_files_page %} active{% endif %}" href="/portal/project-lab-files/" data-icon="file">{% if portal_role == 'TEACHER' %}Upload sample files{% else %}Sample and shared files{% endif %}</a>
+      <a class="side-link project-lab-file-sub-link{% if is_project_submissions_page %} active{% endif %}" href="{% url 'project_submissions' %}" data-icon="file">{% if portal_role == 'TEACHER' %}Uploaded files{% else %}File upload{% endif %}</a>
       <a class="side-link project-lab-file-sub-link{% if is_project_check_page %} active{% endif %}" href="{% if portal_role == 'TEACHER' %}/portal/teacher/project-runs/{% else %}/portal/student/project-check/{% endif %}" data-icon="file">File checker</a>
     </div>
   </details>
@@ -30,6 +31,7 @@
   <a class="side-link{% if is_attendance_page %} active{% endif %}" href="/portal/teacher/attendance/" data-icon="attendance">Attendance</a>
   <a class="side-link{% if is_announcements_page %} active{% endif %}" href="/portal/teacher/announcements/" data-icon="announcement">Announcements</a>
   <a class="side-link{% if is_remote_code_page %} active{% endif %}" href="/portal/teacher/remote-code/" data-icon="code">Remote code</a>
+  <a class="side-link{% if is_share_code_page %} active{% endif %}" href="/portal/teacher/remote-code/?section=share-code#share-code" data-icon="code">Share code</a>
   {% elif portal_role == "STUDENT" %}
   <a class="side-link" href="{{ dashboard_home_path|default:'/portal/' }}#announcements" data-icon="announcement">Announcements</a>
   {% endif %}

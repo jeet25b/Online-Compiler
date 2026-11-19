@@ -1315,3 +1315,20 @@ class TestReevaluationJob(models.Model):
     created_at = models.DateTimeField(default=timezone.now)
     finished_at = models.DateTimeField(null=True, blank=True)
     applied_at = models.DateTimeField(null=True, blank=True)
+
+
+def project_submission_storage():
+    import os
+    from django.conf import settings
+    from django.core.files.storage import FileSystemStorage
+
+    return FileSystemStorage(location=os.environ.get('PROJECT_SUBMISSION_ROOT') or settings.BASE_DIR / 'private_uploads' / 'file-checks')
+
+
+class ProjectLabSubmission(models.Model):
+    student = models.ForeignKey(PortalUser, on_delete=models.PROTECT)
+    class_section = models.ForeignKey(ClassSection, on_delete=models.PROTECT)
+    enrollment_number = models.CharField(max_length=32)
+    document = models.FileField(storage=project_submission_storage, max_length=255)
+    code = models.FileField(storage=project_submission_storage, max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)

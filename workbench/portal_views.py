@@ -461,6 +461,12 @@ def portal_register_api(request):
                 return JsonResponse({"error": f"Enter a valid {field.label.lower()} with 7 to 15 digits."}, status=400)
             value = normalized
         profile_data[field.key] = value
+    if role == 'student':
+        enrollment_number = payload.get('enrollmentNumber', '')
+        if not isinstance(enrollment_number, str) or len(enrollment_number.strip()) > 32:
+            return JsonResponse({'error': 'Roll number / Enrollment number must be 32 characters or fewer.'}, status=400)
+        if enrollment_number.strip():
+            profile_data['institution_enrollment_number'] = enrollment_number.strip()
     if len(middle_name) > 150:
         return JsonResponse({"error": "Middle name must be 150 characters or fewer."}, status=400)
     if missing or not isinstance(password, str) or not password:
@@ -2487,7 +2493,8 @@ def teacher_remote_code_dashboard(request):
         "shared_code_records": shared_code_records,
         "share_code_message": share_code_message,
         "share_code_error": share_code_error,
-        "is_remote_code_page": True,
+        "is_remote_code_page": request.GET.get("section") != "share-code",
+        "is_share_code_page": request.GET.get("section") == "share-code",
     }
     return _render_dashboard("teacher-remote-code.html", context, request)
 

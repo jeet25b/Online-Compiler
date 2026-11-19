@@ -22,6 +22,7 @@ from workbench import setup_guide
 from workbench.project_runner import project_start, project_resume, project_run_detail, project_runner_page, project_runner_configure, project_reports, project_runner_capacity
 from workbench.assessment_sandbox import assessment_page, assessment_action
 from workbench.project_lab_files import project_lab_files, project_lab_file_download
+from workbench.project_submissions import project_submissions, project_submission_download, project_student_sql_uploads
 from workbench.classwork import classwork_hub, classwork_attachment, classwork_submission_file, gradebook, classwork_calendar, notification_feed, notification_mark_read
 urlpatterns = [
 path("portal/assessment-library/<int:assessment_id>/delete/", delete_assessment, name="assessment_delete"),
@@ -50,6 +51,9 @@ path("api/compiler/editor-share/<int:student_id>", views.compiler_editor_share, 
 path("api/compiler/remote-terminal/pending", views.compiler_remote_terminal_pending, name="compiler_remote_terminal_pending"),
 path("api/compiler/remote-terminal/<int:student_id>", views.compiler_remote_terminal, name="compiler_remote_terminal"),
 path("api/compiler/remote-terminal/<uuid:command_id>/complete", views.compiler_remote_terminal_complete, name="compiler_remote_terminal_complete"),
+path("portal/project-submissions/", project_submissions, name="project_submissions"),
+path("api/teacher/project-submissions/student/<int:student_id>/", project_student_sql_uploads),
+path("portal/project-submissions/<int:submission_id>/<str:kind>/", project_submission_download, name="project_submission_download"),
 path("portal/project-lab-files/", project_lab_files, name="project_lab_files"),
 path("portal/project-lab-files/<int:file_id>/file/", project_lab_file_download, name="project_lab_file_download"),
 path("portal/classwork/", classwork_hub, name="classwork_hub"),

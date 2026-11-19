@@ -187,6 +187,9 @@
     event.preventDefault();
     registerForm.reset();
     registerRole.value = role;
+    const enrollment = document.querySelector('#registerEnrollmentNumber');
+    enrollment.disabled = role !== 'student';
+    document.querySelector('#studentEnrollmentField').hidden = enrollment.disabled;
     document.querySelector('#registerTitle').textContent = role === 'teacher' ? 'Register as a teacher' : 'Create your student account';
     document.querySelector('#registerIntro').textContent = role === 'teacher'
       ? 'Teacher registrations are reviewed by an administrator. You can sign in after approval.'

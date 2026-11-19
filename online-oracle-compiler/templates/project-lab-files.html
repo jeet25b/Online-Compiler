@@ -4,12 +4,12 @@
 {% block page_intro %}{% if portal_role == 'TEACHER' %}Share project and lab resources with your classes.{% else %}Open learning resources and instructions shared by your teachers.{% endif %}{% endblock %}
 {% block dashboard_content %}
 <section class="content-card project-library-card">
-  <div class="section-heading"><div><p class="section-kicker">CLASS RESOURCES</p><h2>{% if portal_role == 'TEACHER' %}Shared project and lab files{% else %}Files from your teachers{% endif %}</h2><p class="project-library-intro">{% if portal_role == 'TEACHER' %}Upload instructions, SQL files or supporting documents and choose the classes that should receive them.{% else %}Open a SQL or text file in your browser, download a resource, or ask a question in its discussion.{% endif %}</p></div><a class="ui-secondary-action project-checker-link" href="{% if portal_role == 'TEACHER' %}/portal/teacher/project-runs/{% else %}/portal/student/project-check/{% endif %}">Open file checker</a></div>
+  <div class="section-heading"><div><p class="section-kicker">CLASS RESOURCES</p><h2>{% if portal_role == 'TEACHER' %}Sample and shared files{% else %}Sample files and resources from your teachers{% endif %}</h2><p class="project-library-intro">{% if portal_role == 'TEACHER' %}Upload a sample SQL file, instructions, or a supporting document and choose which classes can see it.{% else %}Open a SQL or text file in your browser, download a resource, or ask a question in its discussion.{% endif %}</p></div><a class="ui-secondary-action project-checker-link" href="{% if portal_role == 'TEACHER' %}/portal/teacher/project-runs/{% else %}/portal/student/project-check/{% endif %}">Open file checker</a></div>
   {% if notice %}<p class="project-library-notice" role="status">{{ notice }}</p>{% endif %}
 
   {% if portal_role == 'TEACHER' %}
   <details class="project-library-upload" open>
-    <summary>Share a project/lab file</summary>
+    <summary>Upload a sample file</summary>
     <form method="post" enctype="multipart/form-data" class="project-library-form">
       {% csrf_token %}
       {% for field in project_lab_file_form %}<label class="project-library-field">{{ field.label }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<span class="project-library-error">{{ error }}</span>{% endfor %}</label>{% endfor %}
