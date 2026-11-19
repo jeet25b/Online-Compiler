@@ -644,7 +644,7 @@ function appendProjectVariableReuseControls() {
   clear.id = 'projectClearVariables';
   resume.insertAdjacentElement('afterend', clear);
 }
-function projectRunNeedsRestart(run){const failure=projectRunFailure(run);return !!failure&&/SQL\*Plus session is no longer|Project session progress differs|file schema has expired/i.test(failure.error||'')}
+function projectRunNeedsRestart(run){const failure=projectRunFailure(run);return !!failure&&/SQL\*Plus (?:session (?:is no longer|ended)|timed out)|Project session progress differs|file schema has expired/i.test(failure.error||'')}
 function projectRunFailure(run){if(run.status!=='paused')return null;const current=(run.results||[]).filter(item=>item.index===run.nextIndex).at(-1);return current?.status==='error'?current:null}
 function assessmentExecutionResults(run, results) {
   if (!['test', 'daily_task'].includes(run.activityKind)) return results;

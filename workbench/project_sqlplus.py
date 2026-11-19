@@ -359,6 +359,12 @@ class SQLPlusSession:
             for name in re.findall(r'[A-Za-z0-9_$#]+', undefined[1]):
                 self.substitution_inputs.pop(name.upper(), None)
         self.pending_inputs = []
+        if re.match(r"^(?:CREATE|ALTER)\s+", command_text(expanded), re.I):
+            if re.search(
+                r"^[ \t]*Warning:[^\r\n]+\bwith compilation errors\.[ \t]*\r?$",
+                output, re.I | re.M,
+            ):
+                raise SQLPlusError(output)
         return output or ('Project script requested exit.' if exited else ''), exited
 
     def close(self):

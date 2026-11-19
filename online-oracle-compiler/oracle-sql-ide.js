@@ -2561,6 +2561,12 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
     copy.addEventListener('click', async () => { if (entry.source === 'SQL*Plus') rememberInternalCopy(entry.sql); await navigator.clipboard.writeText(entry.sql); showToast('SQL copied.'); });
     actions.append(run, copy);
     row.append(meta, sql, actions);
+    if (window.CompilerWarnings?.hasWarning(entry.message)) {
+      const warning = document.createElement('pre');
+      warning.className = 'compiler-warning-detail';
+      warning.textContent = entry.message;
+      row.append(warning);
+    }
     return row;
   }
   async function loadCompilerHistory() {
@@ -2723,6 +2729,12 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
       resultBadge.textContent = failed ? 'Failed' : 'Success';
       if (failed && entry.message) resultBadge.title = entry.message;
       resultCell.append(resultBadge);
+      if (window.CompilerWarnings?.hasWarning(entry.message)) {
+        const warning = document.createElement('small');
+        warning.className = 'compiler-warning-detail';
+        warning.textContent = entry.message;
+        resultCell.append(warning);
+      }
       const accessCell = document.createElement('td'); const accessBadge = document.createElement('span');
       accessBadge.className = `history-access-badge ${entry.isActive ? 'active' : 'inactive'}`;
       accessBadge.textContent = entry.isActive ? 'Active' : 'Inactive'; accessCell.append(accessBadge);
