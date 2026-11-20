@@ -48,7 +48,8 @@ def project_file_content(source, ignored_positions=None, missing_slashes=None):
 
     slash_terminated = set()
     raw_statements = split_statements(source, sqlplus=True, client_command=PROJECT_CLIENT_COMMAND,
-                                     infer_block_end=True, slash_terminated=slash_terminated)
+                                     infer_block_end=True, slash_terminated=slash_terminated,
+                                     statement_starts=_PROJECT_SQL_STARTS)
     for position, raw_statement in enumerate(raw_statements):
         # Remove SQL comments without changing quoted strings or Oracle optimizer hints.
         parts, cursor = [], 0

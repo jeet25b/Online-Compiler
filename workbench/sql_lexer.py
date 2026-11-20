@@ -45,7 +45,7 @@ def tokens(source):
         yield {"kind": kind, "text": source[start:i], "start": start, "end": i}
 
 
-def split_statements(source, sqlplus=False, client_command=None, *, infer_block_end=False, slash_terminated=None):
+def split_statements(source, sqlplus=False, client_command=None, *, infer_block_end=False, slash_terminated=None, statement_starts=None):
     result, words = [], []
     start, skip_until = 0, 0
     plsql = False
@@ -68,6 +68,20 @@ def split_statements(source, sqlplus=False, client_command=None, *, infer_block_
         if line_end < 0:
             line_end = len(source)
         line = source[line_start:line_end].strip()
+        # Uploaded lab files may contain plain headings before actual SQL. End
+        # that prose buffer BEFORE detecting a stored-program header; otherwise
+        # its words hide CREATE TRIGGER and internal semicolons split the body.
+        if (statement_starts and not plsql and token["kind"] == "word"
+                and token["text"].upper() in statement_starts
+                and not source[line_start:token["start"]].strip()):
+            prefix = source[start:line_start]
+            significant = [item for item in tokens(prefix) if item["kind"] != "comment"]
+            if significant:
+                first = significant[0]["text"].upper()
+                first_line = prefix[significant[0]["start"]:].splitlines()[0].strip()
+                recognized = first in statement_starts or (client_command and client_command.match(first_line))
+                if not recognized:
+                    emit(line_start)
         is_client_command = (
             not plsql and sqlplus and client_command and client_command.match(line)
             and not source[line_start:token["start"]].strip()
