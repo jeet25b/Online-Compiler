@@ -109,16 +109,25 @@
     const prompted=/^[\t ]*SQL>/im.test(source);
     const protectedTokens=scan(source).tokens.filter(token=>token.kind==='literal'||token.kind==='comment');
     const feedback=/^(?:(?:Table|View|Index|Sequence|Synonym|Trigger|Procedure|Function|Package(?: body)?|Type(?: body)?|Materialized view) (?:created|dropped|altered|truncated|renamed|compiled)\.|\d+ rows? (?:created|inserted|updated|deleted|merged|selected)\.|no rows selected\.?|Commit complete\.|Rollback complete\.|PL\/SQL procedure successfully completed\.|Statement executed successfully\.|(?:ORA|SP2|DPY|PLS)-\d+:.*|Help:\s*https:\/\/docs\.oracle\.com\/error-help\/.*|(?:old|new)\s+\d+:.*|Enter value for [\w$#]+:.*)$/i;
-    let offset=0,inOutput=false;
+    let offset=0,inOutput=false,inProgram=false,header="";
     return source.split('\n').map(line=>{
       const start=offset;offset+=line.length+1;
       if(protectedTokens.some(token=>token.start<start&&token.end>start))return line;
       const prompt=/^[\t ]*SQL>/i.test(line);
       const text=line.replace(/^[\t ]*SQL>[\t ]?/i,'').trim();
       if(feedback.test(text))return '';
-      if(prompt)inOutput=false;
+      if(prompt){inOutput=false;inProgram=false;header='';}
+      // An internal PL/SQL semicolon is not a SQLcl transcript-output boundary.
+      // Recognise the header after removing prompt continuation line numbers.
+      const code=text.replace(/^\d+\s+/, '');
+      if(!inOutput){
+        header+=' '+code;
+        const prefix=scan(header).tokens.filter(t=>t.kind==='word').slice(0,8).map(t=>t.text.toUpperCase()).join(' ');
+        if(/^(?:BEGIN|DECLARE)\b|^CREATE (?:OR REPLACE )?(?:(?:NON)?EDITIONABLE )?(?:PROCEDURE|FUNCTION|PACKAGE|TRIGGER|TYPE)\b/.test(prefix))inProgram=true;
+      }
       if(prompted&&inOutput&&!prompt&&!/^(?:\d+\s+)?\/$/.test(text))return '';
-      if(prompted&&/;\s*$/.test(text))inOutput=true;
+      if(prompted&&!inProgram&&/;\s*$/.test(text))inOutput=true;
+      if(inProgram&&code==='/'){inProgram=false;header='';inOutput=prompted;}
       return line;
     }).join('\n');
   }
