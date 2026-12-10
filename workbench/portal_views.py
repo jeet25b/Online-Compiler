@@ -152,7 +152,11 @@ def student_session_status(request):
 PROJECT_DIR = Path(settings.BASE_DIR) / "online-oracle-compiler"
 PORTAL_ASSETS = {'workspace-session-ui.js', 'theme-controls.css', 'palette.js', 'search-suggestions.js', 'palette.css', 'oracle-sql-ide-layout.css', 'theme.css', 'login-autofill.js', 'oracle-sql-ide-extra.css', 'theme.js', 'editor-assist.js', 'history-sql.css', 'portal-3d.css', 'oracle-sql-ide.js', 'history-sql.js', 'workspace-core.js', 'workspace-ui.css', 'theme-controls.js', 'compiler-header.js', 'workspace-ui.js', 'compiler-icon-controls.css', 'oracle-sql-ide.css'} | {'dashboard.css', 'compiler-tool-header.css', 'compiler-tool-header.js', 'compiler-professional.css', 'manual-login.js'}
 PORTAL_ASSETS |= {'compiler-header.js', 'compiler-introduction.js', 'portal-3d.css', 'class-management.js', 'theme-controls.js', 'history-sql.css', 'teacher-remote-code.js', 'oracle-sql-ide.js', 'theme.css', 'login-autofill.js', 'app.js', 'palette.js', 'oracle-sql-ide-extra.css', 'contact-verification.js', 'oracle-sql-ide-layout.css', 'compiler-icon-controls.css', 'oracle-sql-ide.css', 'workspace-session-ui.js', 'compiler-feature-tour.js', 'teacher-history.js', 'class-management.css', 'history-sql.js', 'theme-controls.css', 'light-typography.css', 'question-import.js', 'setup-guide.css', 'teacher-attendance.js', 'daily-tasks.js', 'student-session.js', 'compiler-onboarding.js', 'teacher-activity.js', 'workspace-daily-task.js', 'editor-assist.js', 'setup-guide.js', 'workspace-core.js', 'workspace-ui.js', 'dashboard.js', 'notifications.js', 'compiler-feature-tour.css', 'compiler-activity-client.js', 'workspace-ui.css', 'theme.js', 'dashboard.css', 'compiler-introduction.css', 'search-suggestions.js', 'styles.css', 'palette.css'}
-TEMPLATE_ENGINE = Engine(dirs=[str(PROJECT_DIR / "templates")], autoescape=True)
+PORTAL_ASSETS.update({'native-workspace.js','native-editor-controls.js','native-terminal-ui.js','native-programs.js','native-wasm-worker.js'})
+PORTAL_ASSETS.update({'assessment-guard.js','assessment-guard.css'})
+TEMPLATE_ENGINE = Engine(dirs=[str(PROJECT_DIR / "templates")], autoescape=True,
+    libraries={"i18n": "django.templatetags.i18n"},
+    builtins=["workbench.templatetags.portal_assets"])
 PORTAL_ROLES = (PortalUser.Role.ADMIN, PortalUser.Role.TEACHER, PortalUser.Role.STUDENT)
 logger = logging.getLogger(__name__)
 
@@ -228,12 +232,18 @@ def portal_asset(request, asset):
         conditional['Cache-Control'] = cache_control
         conditional['ETag'] = etag
         conditional['Last-Modified'] = http_date(stat.st_mtime)
+        if asset == 'native-wasm-worker.js':
+            conditional['Cross-Origin-Embedder-Policy'] = 'require-corp'
+            conditional['Cross-Origin-Resource-Policy'] = 'same-origin'
         return conditional
     content_type = mimetypes.guess_type(asset)[0] or "application/octet-stream"
     response = FileResponse(asset_path.open("rb"), content_type=content_type)
     response["Cache-Control"] = cache_control
     response['ETag'] = etag
     response['Last-Modified'] = http_date(stat.st_mtime)
+    if asset == 'native-wasm-worker.js':
+        response['Cross-Origin-Embedder-Policy'] = 'require-corp'
+        response['Cross-Origin-Resource-Policy'] = 'same-origin'
     return response
 
 
@@ -1398,6 +1408,11 @@ def _test_results_csv_report(teacher):
 
 def _auto_finalize_expired_test(attempt, test):
     """Auto-finalize and grade student attempt whose time limit expired."""
+    from .assessment_guard import enabled,get_guard,due_reason,finalize
+    if enabled():
+        guard,_=get_guard(test,'test',attempt.student)
+        if due_reason(guard):finalize(guard.pk)
+        return
     try:
         from decimal import Decimal
         from .portal_views import _grade_sql_test_answers
@@ -1676,6 +1691,7 @@ def portal_tests(request):
                     "total_marks": str(sum(question_marks)), "grading_mode": grading_mode,
                     "allow_typed_answer": request.POST.get("allow_typed_answer")=="on",
                     "allow_unexecuted_statements": request.POST.get("allow_unexecuted_statements") == "on",
+                    "restrict_paste": (request.POST.get("restrict_paste")=="on") if request.POST.get("paste_policy_present")=="1" else True,
                     "email_results_on_submit": request.POST.get("email_results_on_submit") in ("on","1"),
                     "questions": [{"prompt":prompt,"expected_sql":expected_sql[index] if index<len(expected_sql) else "", "verification_sql":verification_sql[index] if index<len(verification_sql) else "", "marks":str(question_marks[index] if index<len(question_marks) else def_m)} for index,prompt in enumerate(questions)],
                 })

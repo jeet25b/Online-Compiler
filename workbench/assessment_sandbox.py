@@ -117,7 +117,7 @@ def assessment_context(item, kind, run, user):
         'starterSql':getattr(item,'starter_sql',''),
         'durationMinutes':duration,
         'totalMarks':total_marks,
-        'startedAt':started_at}
+        'startedAt':started_at, 'security':__import__('workbench.assessment_guard',fromlist=['context_for']).context_for(item,kind,user)}
 
 
 @login_required
@@ -245,7 +245,7 @@ def submit_assessment(request,item,run):
             # Check if this is an automatic submission on time completion
             payload = getattr(request, '_sandbox_payload', {})
             now = timezone.now()
-            is_time_up = payload.get('autoSubmit') is True
+            is_time_up = False
             if not is_time_up and attempt.started_at and item.duration_minutes:
                 is_time_up = (now - attempt.started_at).total_seconds() >= (item.duration_minutes * 60)
 
@@ -367,6 +367,7 @@ def submit_assessment(request,item,run):
 @login_required
 @never_cache
 @require_http_methods(['POST'])
+@transaction.atomic
 def assessment_action(request,kind,item_id):
     if not same_origin(request):
         return JsonResponse({'error':'Cross-origin request blocked.'},status=403)
@@ -380,6 +381,8 @@ def assessment_action(request,kind,item_id):
                 raise ValueError('This daily task is already submitted and locked. Your answer is available for review.')
         payload = json.loads(request.body or '{}')
         action = payload.get('action')
+        from .assessment_guard import lock_for_write
+        protected_guard=lock_for_write(item,kind,request.user)
         if action == 'start':
             if kind == 'test' and TestAttempt.objects.filter(test=item,student=request.user,submitted_at__isnull=False).exists():
                 raise ValueError('This test has already been submitted.')
@@ -430,6 +433,9 @@ def assessment_action(request,kind,item_id):
             if time_limit_error:
                 raise ValueError(time_limit_error)
         if action == 'draft':
+            qid=str(payload.get('questionId',''))
+            if (kind=='test' and qid not in {str(pk) for pk in item.questions.values_list('pk',flat=True)}) or (kind=='daily_task' and qid!=str(item.pk)):
+                raise ValueError('The draft does not belong to this assessment question.')
             if payload.get('inputMethod') != 'typed':
                 raise ValueError('Assessment answers must be typed in the sandbox.')
             with transaction.atomic():
@@ -441,6 +447,8 @@ def assessment_action(request,kind,item_id):
                 drafts[state['questionId']] = state['editorSQL']
                 state['drafts'] = drafts
                 ProjectExecution.objects.filter(pk=run.pk).update(workspace_state=state)
+            from .assessment_guard import capture_progress
+            capture_progress(item,kind,request.user)
             return JsonResponse({'saved':True})
         if action == 'save_progress':
             if kind != 'test':
@@ -465,6 +473,8 @@ def assessment_action(request,kind,item_id):
                     state['editorSQL'] = sql
                 run.workspace_state = state
                 run.save(update_fields=['workspace_state', 'updated_at'])
+            from .assessment_guard import capture_progress
+            capture_progress(item,kind,request.user)
             return JsonResponse({'saved': True, 'message': 'Test progress saved. It has not been submitted.'})
         if action == 'run':
             if payload.get('inputMethod') != 'typed':
@@ -566,10 +576,15 @@ def assessment_action(request,kind,item_id):
             with transaction.atomic():
                 run = ProjectExecution.objects.select_for_update().get(pk=run.pk)
                 save_answer(request,item,run,payload.get('questionId'),payload.get('index'),payload.get('sql', ''))
+            from .assessment_guard import capture_progress
+            capture_progress(item,kind,request.user)
             return JsonResponse({'message':'Executed answer saved.'})
         if action == 'submit':
             request._sandbox_payload = payload
-            return JsonResponse(submit_assessment(request,item,run))
+            result=submit_assessment(request,item,run)
+            from .assessment_guard import confirm_existing
+            confirm_existing(item,kind,request.user,guard_id=protected_guard.pk if protected_guard else None)
+            return JsonResponse(result)
         raise ValueError('Unknown sandbox action.')
     except PermissionError as exc:
         return JsonResponse({'error':str(exc)},status=403)

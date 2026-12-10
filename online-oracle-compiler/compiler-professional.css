@@ -41,3 +41,16 @@ body.account-page{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-seri
 .shared-code-disclosure summary:focus-visible{outline:2px solid var(--accent-strong);outline-offset:3px;border-radius:3px}
 .account-page .shared-code-compact .shared-code-management{display:block;margin:10px 0 0}.account-page .shared-code-compact .shared-code-management button{padding:6px 10px;min-height:32px;font-size:11px}
 @media(max-width:480px){.account-page article.shared-code-compact{padding:14px}.shared-code-heading{gap:10px}.account-page .shared-code-heading .copy-shared{padding:8px;font-size:11px}}
+
+/* Shared account/tool interaction states follow the active palette. */
+.account-page .compiler-tools-sidebar :is(a,button):is(:hover,:focus-visible) {
+ background:var(--accent-soft);color:var(--text);border-color:var(--border);
+}
+.account-page .compiler-tools-sidebar a[aria-current="page"],
+.account-page .compiler-tools-sidebar a[aria-current="page"]:is(:hover,:focus-visible) {
+ background:color-mix(in srgb,var(--accent-strong) 25%,var(--surface));
+ color:var(--text);border-color:var(--accent-strong);box-shadow:inset 3px 0 var(--accent-strong);
+}
+[dir="rtl"] .account-page .compiler-tools-sidebar a[aria-current="page"] {box-shadow:inset -3px 0 var(--accent-strong)}
+.account-page :is(h1,h2,h3){text-wrap:balance}
+.account-page :is(a,button,input,textarea,select,summary):focus-visible {outline:2px solid var(--accent-strong);outline-offset:3px}

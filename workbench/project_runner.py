@@ -553,7 +553,10 @@ def project_resume(request, run_id):
     if run.activity_kind != 'file':
         from .assessment_sandbox import assessment_for
         try:
-            assessment_for(request,run.activity_kind,run.activity_id)
+            assessment_item=assessment_for(request,run.activity_kind,run.activity_id)
+            from .assessment_guard import write_error
+            protection_error=write_error(assessment_item,run.activity_kind,request.user)
+            if protection_error:return JsonResponse({'error':protection_error},status=403)
         except (ValueError,PermissionError) as exc:
             return JsonResponse({'error':str(exc)},status=403)
     if run.status == ProjectExecution.Status.COMPLETED: return JsonResponse(_payload(run))
@@ -705,6 +708,13 @@ def execute_project_run(run, payload):
         if payload.get('variables'):
             client.provide_inputs(payload['variables'])
         for index in range(run.next_index, len(run.statements)):
+            if run.activity_kind in {'test','daily_task'}:
+                from .models import SQLTest,Assignment
+                from .assessment_guard import write_error
+                assessment_item=(SQLTest if run.activity_kind=='test' else Assignment).objects.get(pk=run.activity_id)
+                if write_error(assessment_item,run.activity_kind,run.owner):
+                    ProjectExecution.objects.filter(pk=run.pk).update(status='cancelled',slot_reserved=False)
+                    return JsonResponse({'error':'Assessment is locked for submission.'},status=409)
             if ProjectExecution.objects.filter(pk=run.pk, status=ProjectExecution.Status.CANCELLED).exists():
                 return JsonResponse({"error": "This file check was replaced by a newer check."}, status=409)
             statement = run.statements[index]

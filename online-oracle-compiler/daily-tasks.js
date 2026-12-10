@@ -122,6 +122,7 @@
       answer.focus();
     };
     const explainPasteRule = event => {
+      if(root.dataset.restrictPaste==='false')return;
       event.preventDefault();
       status.textContent = 'Pasting is limited to successfully executed SQL. Use the successful SQL history picker to add a statement.';
     };

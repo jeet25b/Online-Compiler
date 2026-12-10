@@ -246,6 +246,9 @@ def save_daily_task_group(request, task_id):
     anchor = available_daily_tasks_for_student(request.user).filter(pk=task_id).first()
     if not anchor:
         return JsonResponse({"error": "This daily task is not currently available."}, status=404)
+    from .assessment_guard import write_error
+    protection_error=write_error(anchor,'daily_task',request.user)
+    if protection_error:return JsonResponse({'error':protection_error},status=403)
     tasks = list(available_daily_tasks_for_student(request.user).filter(
         pk__in=daily_task_mappings(anchor).values("pk"),
     ).order_by("pk"))

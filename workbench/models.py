@@ -460,6 +460,7 @@ class AssessmentDefinition(models.Model):
 
 
 class Assignment(models.Model):
+    restrict_paste = models.BooleanField(default=True, db_default=True, help_text="Restrict student paste and drag/drop during this assessment.")
     assessment = models.ForeignKey(AssessmentDefinition, null=True, blank=True, on_delete=models.PROTECT, related_name="daily_mappings")
 
     lab = models.ForeignKey(CompilerLab, null=True, blank=True, on_delete=models.PROTECT, related_name="daily_tasks")
@@ -509,6 +510,7 @@ class SQLQuestion(models.Model):
     is_active = models.BooleanField(default=True)
 
 class SQLTest(models.Model):
+    restrict_paste = models.BooleanField(default=True, db_default=True, help_text="Restrict student paste and drag/drop during this assessment.")
     assessment = models.ForeignKey(AssessmentDefinition, null=True, blank=True, on_delete=models.PROTECT, related_name="test_mappings")
 
     class ScheduleFrequency(models.TextChoices):
@@ -1332,3 +1334,28 @@ class ProjectLabSubmission(models.Model):
     document = models.FileField(storage=project_submission_storage, max_length=255)
     code = models.FileField(storage=project_submission_storage, max_length=255)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class AssessmentGuardState(models.Model):
+    """Durable policy, audit events, and eligible progress for one assessment attempt."""
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='assessment_guards')
+    kind = models.CharField(max_length=16)
+    activity_id = models.PositiveBigIntegerField()
+    attempt_key = models.CharField(max_length=64)
+    deadline = models.DateTimeField(null=True, blank=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    last_seen_at = models.DateTimeField(null=True, blank=True)
+    locked_at = models.DateTimeField(null=True, blank=True)
+    max_violations = models.PositiveSmallIntegerField(default=3)
+    violation_count = models.PositiveIntegerField(default=0)
+    events = models.JSONField(default=list, blank=True)
+    answers = models.JSONField(default=dict, blank=True)
+    pending_reason = models.CharField(max_length=32, blank=True)
+    submission_reason = models.CharField(max_length=32, blank=True)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    result = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['student','kind','activity_id','attempt_key'], name='assessment_guard_attempt')]
+        indexes = [models.Index(fields=['submitted_at','deadline'], name='assessment_guard_expiry')]

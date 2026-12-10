@@ -1424,6 +1424,7 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
         throw new Error(data.error || 'SQL execution failed.');
       }
       if (!sqlplus) {
+        Object.assign(data, window.CompilerWorkspace.executionFeedback(statement, data));
         resultData = { ...data, sourceSql: statement };
         $('#resultRuntime').textContent = `${data.durationMs ?? Math.round(performance.now() - started)} ms${data.rows?.length ? ` · ${data.rows.length} rows` : ''}`;
         if (data.queryPlanTree) setResultTab('plan');
@@ -1555,19 +1556,21 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
     entry._outputSnapshot = { sql, data, error };
     const csvButton = !error && createTerminalCsvButton(sql, data);
     if(existingEntry) {
-      // The command was already echoed before the request; append only its result.
-    } else if(data?.commentOnly){
+      entry.querySelectorAll('.terminal-command').forEach(command=>command.remove());
+    }
+    if(data?.commentOnly){
       // Each physical comment line has a decorative prompt, never a line number.
       for(const line of sql.split(/\r?\n/)){
         const command=document.createElement('pre');command.className='terminal-command';
         command.innerHTML=renderSyntaxHighlight(line || ' ');entry.append(command);
       }
     } else {
+      const displaySql = window.CompilerWorkspace.format(sql || ' ');
       const command = document.createElement('pre');
       command.className = 'terminal-command';
-      command.innerHTML = renderSyntaxHighlight(sql || ' ');
-      if (sql.includes('\n')) {
-        command.replaceChildren(...sql.split('\n').map((line, index) => {
+      command.innerHTML = renderSyntaxHighlight(displaySql);
+      if (displaySql.includes('\n')) {
+        command.replaceChildren(...displaySql.split('\n').map((line, index) => {
           const row = document.createElement('span');
           row.className = 'terminal-command-line';
           row.dataset.lineNumber = index ? String(index + 1) : '';
@@ -1575,7 +1578,7 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
           return row;
         }));
       }
-      entry.append(command);
+      entry.prepend(command);
     }
     if (data?.pending || data?.commentOnly) {
       // Comments advance the prompt without an Oracle execution/result block.
@@ -3174,8 +3177,10 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
   function terminalInputIsComplete(text) {
     const source = text.trim();
     if (!source) return false;
+    const program = window.CompilerWorkspace.programComplete(source);
+    if (program !== null) return program;
     if (window.CompilerWorkspace.commentOnly(source)) return true;
-    const isPlsql = /^(?:DECLARE|BEGIN|CREATE\s+(?:OR\s+REPLACE\s+)?(?:EDITIONABLE\s+)?(?:PROCEDURE|FUNCTION|PACKAGE|TRIGGER|TYPE)\b)/i.test(source);
+    const isPlsql = /^(?:DECLARE|BEGIN|CREATE\s+(?:OR\s+REPLACE\s+)?(?:EDITIONABLE\s+)?(?:PROCEDURE|FUNCTION|PACKAGE|TRIGGER|TIGGER|TRIGER|TRIGGR|TYPE)\b)/i.test(source);
     if (isPlsql) {
       const slash = source.match(/(?:^|\n)\s*\/\s*(?:\n|$)/);
       if (!slash) return false;
@@ -4033,7 +4038,7 @@ const compilerSourceLabel = source => ({'SQL*Plus': 'SQLCL', 'PL/SQL': 'SQL Work
         requestAnimationFrame(resizeTerminalInput);
       } else updateHighlight();
     }
-    try { if(localStorage.getItem(key+':hack-default')!=='1'){localStorage.setItem(key,'Hack');localStorage.setItem(key+':hack-default','1');} const saved=localStorage.getItem(key)||'Hack';select.value=allowed.has(saved)?saved:'Hack'; } catch {select.value='Hack';}
+    try { if(localStorage.getItem(key+':hack-default-v2')!=='1'){localStorage.setItem(key,'Hack');localStorage.setItem(key+':hack-default-v2','1');} const saved=localStorage.getItem(key)||'Hack';select.value=allowed.has(saved)?saved:'Hack'; } catch {select.value='Hack';}
     apply();
     select.addEventListener('change',()=>{apply();try{localStorage.setItem(key,select.value);}catch{}});
   }

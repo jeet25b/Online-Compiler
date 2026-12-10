@@ -110,3 +110,15 @@ The code and tests are prepared locally. Neon and Render accounts/projects are n
 ## Registration, password recovery, Shared Code and File checker
 
 See ACCOUNT_FEATURES.md. Add a private BREVO_API_KEY (or RESEND_API_KEY) and the verified DEFAULT_FROM_EMAIL to enable account emails. No existing security key should be changed. File checker uses python-oracledb Thin mode (PROJECT_EXECUTION_BACKEND=python), without SQL*Plus. It still requires an external Oracle sandbox database with the DBA-installed isolated-schema broker, which an ordinary FreeSQL practice account cannot provide. See PYTHON_SANDBOX.md. Shared Code is readable by all portal users and publishable only by superusers.
+
+
+## C/C++ browser runtime releases
+
+Include the new C/C++ templates, native frontend scripts/CSS, and both
+`online-oracle-compiler/vendor/xterm` and `vendor/clang-wasm` directories in the
+release. No host compiler or C/C++ execution endpoint is required. Redeploy after
+updating them; application workers index public assets and fingerprints at startup.
+Preserve the COOP/COEP/CORP response headers. Verify a two-prompt C/C++ sample and
+font/clipboard controls after deployment. Existing database, mail and secret-key
+settings remain in place. Browser source drafts and appearance settings stay on
+the current browser/device.

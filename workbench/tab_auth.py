@@ -7,7 +7,7 @@ from django.shortcuts import redirect
 
 HEADER = 'X-Compiler-Tab'
 TOKEN_KEY = 'compiler_tab_hash'
-COMPILER_PAGES = {'/oracle-sql/', '/oraclesql/workspace/', '/online-compiler', '/online-compiler/', '/oraclesql/', '/compiler/file-checker/', '/compiler/shared-code/'}
+COMPILER_PAGES = {'/portal/compiler/C/', '/portal/compiler/CPP/', '/portal/compiler/c/', '/portal/compiler/cpp/', '/oracle-sql/', '/oraclesql/workspace/', '/online-compiler', '/online-compiler/', '/oraclesql/', '/compiler/file-checker/', '/compiler/shared-code/'}
 LOGIN_PATHS = {'/accounts/teacher/login/', '/accounts/admin/login/', '/api/portal/login', '/accounts/login/', '/admin/login/'}
 
 def digest(value):
@@ -24,7 +24,7 @@ BOOT = r"""<script>
  document.addEventListener('submit',event=>{const form=event.target;if(!(form instanceof HTMLFormElement)||form.method.toLowerCase()!=='post')return;if(new URL(form.action).origin!==location.origin)return;let field=form.querySelector('input[name="compiler_tab_token"]');if(!field){field=document.createElement('input');field.type='hidden';field.name='compiler_tab_token';form.append(field);}field.value=make();},true);
  window.addEventListener('pageshow',event=>{if(event.persisted&&document.body?.dataset.compilerTabProtected==='true')location.reload();});
 
- const protectedPaths=new Set(['/oracle-sql/','/compiler/file-checker/','/compiler/shared-code/']);
+ const protectedPaths=new Set(['/portal/compiler/C/','/portal/compiler/CPP/','/portal/compiler/c/','/portal/compiler/cpp/','/oracle-sql/','/compiler/file-checker/','/compiler/shared-code/']);
  document.addEventListener('click',event=>{
   if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
   const link=event.target instanceof Element?event.target.closest('a[href]'):null;

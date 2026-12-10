@@ -202,27 +202,49 @@ def out_bind_names(source):
 
 
 def normalize_execution_whitespace(source):
-    """Clean only the execution copy, preserving quoted tokens and comments."""
-    result, previous, end = [], None, 0
+    """Normalize code separators without changing literal, comment, or line layout."""
+    def clean_code(text):
+        # A document vertical tab is a line boundary, never a deleted separator.
+        text = text.replace('\v', '\n\t')
+        text = re.sub(r'[\u2028\u2029]', '\n', text)
+        return re.sub(
+            r'[\u0000-\u0008\u000c\u000e-\u001f\u007f-\u009f'
+            r'\u00a0\u00ad\u034f\u061c\u1680\u2000-\u200f'
+            r'\u202a-\u202f\u205f\u2060-\u206f\u3000\ufeff]',
+            ' ', text,
+        )
+
+    # Lexical tokens protect ordinary/q-quoted strings, quoted identifiers,
+    # and comments before any character replacement takes place.
+    pieces, end = [], 0
     for token in tokens(source):
-        gap = source[end:token['start']]
-        if gap:
-            # A stray gap before an underscore suffix cannot be an unquoted
-            # Oracle alias; repair EMPLOYEE _BACKUP to EMPLOYEE_BACKUP.
-            suffix = (previous and previous['kind'] == 'word'
-                      and re.fullmatch(r'[A-Za-z][A-Za-z0-9_$#]*', previous['text'])
-                      and previous['text'].upper() not in {
-                          'SELECT', 'FROM', 'JOIN', 'INTO', 'UPDATE', 'TABLE', 'WHERE',
-                          'SET', 'AS', 'AND', 'OR', 'BY', 'ORDER', 'GROUP', 'HAVING',
-                          'ON', 'VALUES', 'RETURNING', 'BEGIN', 'END', 'DECLARE',
-                          'CREATE', 'ALTER', 'DROP', 'DELETE', 'INSERT', 'MERGE',
-                      }
-                      and token['kind'] == 'word' and token['text'].startswith('_'))
-            if not suffix:
-                result.append('\n' if '\n' in gap or '\r' in gap else ' ')
+        pieces.append(clean_code(source[end:token['start']]))
+        protected = token['kind'] in {'literal', 'identifier', 'comment'}
+        pieces.append(token['text'] if protected else clean_code(token['text']))
+        end = token['end']
+    pieces.append(clean_code(source[end:]))
+    cleaned = ''.join(pieces)
+
+    # Retain the existing uploaded-name repair, but never join across lines.
+    result, previous, end = [], None, 0
+    for token in tokens(cleaned):
+        gap = cleaned[end:token['start']]
+        suffix = (gap and re.fullmatch(r'[ \t]+', gap)
+                  and previous and previous['kind'] == 'word'
+                  and re.fullmatch(r'[A-Za-z][A-Za-z0-9_$#]*', previous['text'])
+                  and previous['text'].upper() not in {
+                      'SELECT', 'FROM', 'JOIN', 'INTO', 'UPDATE', 'TABLE', 'WHERE',
+                      'SET', 'AS', 'AND', 'OR', 'BY', 'ORDER', 'GROUP', 'HAVING',
+                      'ON', 'VALUES', 'RETURNING', 'BEGIN', 'END', 'DECLARE',
+                      'CREATE', 'ALTER', 'DROP', 'DELETE', 'INSERT', 'MERGE',
+                  }
+                  and token['kind'] == 'word' and token['text'].startswith('_'))
+        if not suffix:
+            result.append(gap)
         result.append(token['text'])
         previous, end = token, token['end']
-    return ''.join(result).strip()
+    result.append(cleaned[end:])
+    return ''.join(result)
 
 
 def is_plsql_statement(source):
@@ -235,4 +257,4 @@ def is_plsql_statement(source):
 
 def prepare_statement(source):
     source = normalize_execution_whitespace(source)
-    return source.strip() if is_plsql_statement(source) else re.sub(r";\s*$", "", source.strip())
+    return source if is_plsql_statement(source) else re.sub(r";\s*$", "", source.strip())

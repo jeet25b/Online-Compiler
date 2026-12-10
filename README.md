@@ -54,3 +54,69 @@ A portal cookie alone cannot open the compiler or use compiler APIs. Successful 
 ## Accounts and tools
 
 See [ACCOUNT_FEATURES.md](ACCOUNT_FEATURES.md) for verified registration, password recovery over HTTPS email, password visibility controls, administrator-only Shared Code publishing, and the original isolated File checker setup. Portal usernames/password hashes and encrypted saved database credentials remain in the configured PostgreSQL database. The original classroom project is unchanged.
+
+
+## Shared appearance, caching, and translation preparation
+
+Shared account/dashboard assets use content-fingerprinted URLs and immutable
+caching. The production WSGI entry point serves the allowlisted assets through
+WhiteNoise; Django also validates fingerprinted URLs for alternate entry points.
+Restart/redeploy after changing assets because fingerprints are cached per
+process. Deploy code, templates and assets together, and retain old release assets
+while draining workers. Existing asset URLs remain supported.
+
+English is the only enabled language. Locale middleware, catalog paths and shared
+language/direction attributes are prepared; initial shared strings are marked for
+translation. Translate the remaining strings and review layouts before enabling
+another language. Academic schedule timezones and account settings are unchanged.
+
+Editor overlays skip repeated layout/style work for unchanged content and skip
+hidden-tab polling. Notifications avoid overlapping requests and pause in hidden
+or offline tabs. Shared navigation preserves selected versus hover states in both
+themes, with keyboard focus and reduced-motion support.
+
+Run `python manage.py test compiler_portal.tests_ui_quality` for targeted backend
+checks. Run `node tests/quality-improvements.browser.cjs` for browser regressions;
+install Playwright or set `PLAYWRIGHT_MODULE` to its module path, and optionally
+`CHROME_PATH` to a local Chrome executable.
+
+
+### C/C++ View and Edit menus
+
+View now provides separate editor and terminal font controls: increase, decrease,
+and reset (10–32 px, saved per account/language on this browser). Edit provides
+Cut, Copy and Paste for the focused editor or terminal. Editor cut/paste preserves
+undo history and honors read-only sessions. If clipboard permission is blocked,
+a themed dialog provides manual copy/paste without deleting the source.
+Regression coverage: `node tests/native-editor-controls.browser.cjs`.
+
+
+### Browser C/C++ pages
+
+C and C++ are available from the compiler navigation at `/portal/compiler/C/`
+and `/portal/compiler/CPP/`. Both require the existing signed-in tab capability.
+They compile and run inside an isolated browser worker, with live terminal input,
+not on the hosting server. Server execution, GDB, native run history, and native
+remote collaboration are not exposed in this deployment.
+
+Deploy the native templates, scripts, CSS, `vendor/xterm`, and `vendor/clang-wasm`
+together, then restart/redeploy. The first browser compilation downloads about
+29 MB of locally served toolchain files; later loads can use browser caching.
+HTTPS plus COOP/COEP headers are required for live stdin. The WSGI wrapper and
+Django page/worker responses set the required headers. Reverse proxies must
+preserve them. Never copy the other project's .env or account database.
+
+Backend validation: `python manage.py test compiler_portal.tests_native_browser`.
+Browser validation: `node tests/native-inline-terminal.browser.cjs` and
+`node tests/native-editor-controls.browser.cjs`. These checks render local fixture
+pages; backend tests separately verify login, CSRF, and tab-session protection.
+
+## Test and daily-task protection
+
+Students must enter fullscreen before working on protected tests and daily tasks. Leaving fullscreen, switching tabs, or leaving the window pauses editing and records a server-persisted incident; overlapping browser events count once. Three incidents trigger submission. Assessment time continues while paused.
+
+Teachers can change **Restrict paste** under Tests → Class mappings and Daily tasks → Tasks. It is enabled by default for existing and new assessments. Turning it off allows student paste and drag/drop; fullscreen, timing, and incident protection remain enabled. Daily-task settings apply to the questions in the same class/lab mapping.
+
+Draft recovery is scoped to the student and attempt. Failed submission remains pending and retries after connectivity returns. At timeout or the incident limit, the server submits eligible progress saved before the cutoff; browser cache cannot override the deadline. Administrators can inspect read-only assessment guard records and audit events.
+
+Apply database migrations before starting updated code. WSGI starts an expiry worker that checks every five seconds. For deployments without that worker, run `python manage.py finalize_assessments` from a scheduled process. Hosted copies require deployment of the updated source and assets. Browser monitoring deters and records violations; it cannot provide tamperproof device lockdown.

@@ -5,7 +5,16 @@ from compiler_portal import files as saved_files
 from compiler_portal import accounts, sharing, checker
 from workbench import project_runner
 from django.contrib.auth import views as auth_views
+from .asset_manifest import fingerprinted_asset
+from compiler_portal import native_browser
+from workbench.assessment_guard import guard_action,paste_policy
 urlpatterns = [
+    path('api/portal/assessment-paste-policy/<str:kind>/<int:item_id>',paste_policy,name='assessment_paste_policy'),
+    path('api/portal/assessment-guard/<str:kind>/<int:item_id>',guard_action,name='assessment_guard'),
+    path('portal/compiler/<str:language>/', native_browser.compiler_page, name='native_compiler'),
+    path('api/compiler/native/debug/status', native_browser.browser_status, name='native_debug_status'),
+    path('api/compiler/native/status', native_browser.browser_status, name='native_browser_status'),
+    path('portal/assets/fingerprinted/<str:digest>/<str:asset>', fingerprinted_asset, name='fingerprinted_asset'),
     path('compiler/shared-code/',sharing.shared_code,name='compiler_shared_page'),
     path('compiler/file-checker/',checker.page,name='compiler_file_checker'),
     path('api/teacher/project-runs',checker.start,name='project_start'),

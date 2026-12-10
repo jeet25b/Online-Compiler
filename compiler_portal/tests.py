@@ -6,7 +6,7 @@ from compiler_portal.connections import validate_destination
 
 class CompilerBoundaryTests(TestCase):
     def test_unsupported_legacy_routes_are_not_exposed(self):
-        for route in ['/api/legacy/connect', '/portal/compiler/C/']:
+        for route in ['/api/legacy/connect', '/api/compiler/native/run', '/api/compiler/native/terminal']:
             with self.assertRaises(Resolver404):
                 resolve(route)
     def test_api_requires_portal_login(self):
