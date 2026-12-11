@@ -120,3 +120,7 @@ Teachers can change **Restrict paste** under Tests → Class mappings and Daily 
 Draft recovery is scoped to the student and attempt. Failed submission remains pending and retries after connectivity returns. At timeout or the incident limit, the server submits eligible progress saved before the cutoff; browser cache cannot override the deadline. Administrators can inspect read-only assessment guard records and audit events.
 
 Apply database migrations before starting updated code. WSGI starts an expiry worker that checks every five seconds. For deployments without that worker, run `python manage.py finalize_assessments` from a scheduled process. Hosted copies require deployment of the updated source and assets. Browser monitoring deters and records violations; it cannot provide tamperproof device lockdown.
+
+## Python browser compiler
+
+The compiler chooser includes Python at `/portal/compiler/PYTHON/`. The locally bundled Pyodide 0.27.7 runtime runs standard-library Python in a dedicated browser worker. `input()` accepts text in the same terminal. Stop or Ctrl+C terminates the worker; runs stop after five minutes and output is limited to 200 KB. Source drafts are saved per user on the device; files can be opened or downloaded as `main.py`. Edit and View menus share the existing clipboard and font controls. HTTPS and cross-origin isolation are required for interactive input. No host Python execution endpoint or third-party package installation is exposed.

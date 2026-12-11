@@ -1,3 +1,4 @@
+from workbench.python_compiler import compiler_page as python_compiler_page
 from django.urls import path, re_path, include
 from workbench import views, portal_views
 from compiler_portal import views as compiler
@@ -9,6 +10,7 @@ from .asset_manifest import fingerprinted_asset
 from compiler_portal import native_browser
 from workbench.assessment_guard import guard_action,paste_policy
 urlpatterns = [
+    path('portal/compiler/PYTHON/', python_compiler_page, name='python_compiler'),
     path('api/portal/assessment-paste-policy/<str:kind>/<int:item_id>',paste_policy,name='assessment_paste_policy'),
     path('api/portal/assessment-guard/<str:kind>/<int:item_id>',guard_action,name='assessment_guard'),
     path('portal/compiler/<str:language>/', native_browser.compiler_page, name='native_compiler'),

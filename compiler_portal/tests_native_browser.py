@@ -67,3 +67,11 @@ class NativeBrowserPagesTests(TestCase):
             if asset == 'native-wasm-worker.js':
                 self.assertEqual(response['Cross-Origin-Embedder-Policy'], 'require-corp')
             response.close()
+
+    def test_python_page_preserves_tab_capability(self):
+        response=self.client.get('/portal/compiler/PYTHON/')
+        self.assertContains(response,'Opening your workspace')
+        self.assertNotContains(response,'Python programming workspace')
+        response=self.client.get('/portal/compiler/PYTHON/',**self.headers)
+        self.assertContains(response,'Python programming workspace')
+        self.assertEqual(response['X-Compiler-Tab-Verified'],'1')
