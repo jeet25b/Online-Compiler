@@ -39,6 +39,8 @@ const folder=process.env.COMPILER_PREVIEW_DIR,assets=path.join(process.cwd(),'on
    const page=await browser.newPage({viewport:{width:1440,height:1000}});
    await page.addInitScript(()=>{window.compilerWorkers=0;const Original=window.Worker;window.Worker=function(url,...args){if(/(?:native-wasm-worker|python-worker)/.test(String(url)))window.compilerWorkers++;return new Original(url,...args);};window.Worker.prototype=Original.prototype;});
    await page.goto(`http://127.0.0.1:${server.address().port}/${language}`);
+   assert.equal(await page.locator('#nativeExecutionTarget').inputValue(),'browser');
+   await page.selectOption('#nativeExecutionTarget','server');
    const python=language==='python',run='#'+(python?'pythonRun':'nativeRun'),stop='#'+(python?'pythonStop':'nativeLiveStop'),eof='#'+(python?'pythonEOF':'nativeLiveEOF');
    await page.waitForFunction(run=>document.querySelector('.native-compiler')?.renderTerminal&&document.querySelector('.native-compiler')?.nativeCompiler?.editor&&!document.querySelector(run).disabled,run);
    await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;document.dispatchEvent(new Event('ooc-theme-change'));},theme);
@@ -59,9 +61,9 @@ const folder=process.env.COMPILER_PREVIEW_DIR,assets=path.join(process.cwd(),'on
    await page.close();
   }
   delayStart=true;
-  const provisioning=await browser.newPage();await provisioning.goto(`http://127.0.0.1:${server.address().port}/python`);await provisioning.waitForFunction(()=>document.querySelector('.native-compiler')?.renderTerminal&&!document.getElementById('pythonRun').disabled);await provisioning.click('#pythonRun');await provisioning.click('#pythonStop');await provisioning.waitForFunction(()=>!document.querySelector('.native-compiler').renderTerminal.busy);await provisioning.waitForTimeout(1000);assert.equal(sessions.get('run-'+counter).state,'ended');assert.equal(sessions.get('run-'+counter).status,'stopped');await provisioning.close();delayStart=false;
+  const provisioning=await browser.newPage();await provisioning.goto(`http://127.0.0.1:${server.address().port}/python`);await provisioning.selectOption('#nativeExecutionTarget','server');await provisioning.waitForFunction(()=>document.querySelector('.native-compiler')?.renderTerminal&&!document.getElementById('pythonRun').disabled);await provisioning.click('#pythonRun');await provisioning.click('#pythonStop');await provisioning.waitForFunction(()=>!document.querySelector('.native-compiler').renderTerminal.busy);await provisioning.waitForTimeout(1000);assert.equal(sessions.get('run-'+counter).state,'ended');assert.equal(sessions.get('run-'+counter).status,'stopped');await provisioning.close();delayStart=false;
   ready=false;
-  const unconfigured=await browser.newPage();await unconfigured.goto(`http://127.0.0.1:${server.address().port}/python`);await unconfigured.waitForFunction(()=>document.getElementById('nativeRunStatus').textContent.includes('configuration'));assert.equal(await unconfigured.locator('#pythonRun').isDisabled(),true);await unconfigured.close();
+  const unconfigured=await browser.newPage();await unconfigured.goto(`http://127.0.0.1:${server.address().port}/python`);assert.equal(await unconfigured.locator('#nativeExecutionTarget').inputValue(),'browser');assert.equal(await unconfigured.locator('#pythonRun').isEnabled(),true);await unconfigured.selectOption('#nativeExecutionTarget','server');await unconfigured.waitForFunction(()=>document.getElementById('nativeRunStatus').textContent.includes('configuration'));assert.equal(await unconfigured.locator('#pythonRun').isDisabled(),true);await unconfigured.close();
   assert.equal(inputs,6);assert.equal(stops,7);assert.equal(starts,19);
   console.log('PASS C/C++/Python cloud terminal: shared inline input/output, EOF, Stop, no browser compiler workers, cursor cleanup and light/dark layouts; unconfigured runner is clearly disabled.');
  }finally{await browser.close();server.close();}

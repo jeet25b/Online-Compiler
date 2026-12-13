@@ -1,6 +1,6 @@
 # Render server-side compiler setup
 
-The default C/C++ and Python execution target is **Render sandbox · cloud**. The web service only brokers requests: it never executes student code. The existing browser runner remains an explicitly selected fallback.
+The default C/C++ and Python execution target is **Browser · this PC**. Select **Render sandbox · cloud** explicitly to use server execution. The web service only brokers requests: it never executes student code. Browser execution remains available without Render credentials.
 
 ## One-time setup
 
@@ -76,6 +76,6 @@ Backend tests: `compiler_portal.tests_render_sandbox` covers validation, ownersh
 docker run --rm --network none -v "$PWD:/workspace:ro" -w /workspace docker.io/YOUR_ACCOUNT/compiler-runner:1 python3 tests/render-agent.linux.py compiler_portal/sandbox/render_sandbox_agent.py
 ```
 
-Browser tests require `PLAYWRIGHT_MODULE`, `CHROME_PATH` and `COMPILER_PREVIEW_DIR` (rendered `C.html`, `CPP.html` and `python.html` fixtures). Existing browser-runtime tests must select the `browser` target explicitly now that cloud mode is the default.
+Browser tests require `PLAYWRIGHT_MODULE`, `CHROME_PATH` and `COMPILER_PREVIEW_DIR` (rendered `C.html`, `CPP.html` and `python.html` fixtures). Cloud terminal tests explicitly select the `server` target; ordinary page loads default to `browser`.
 
 Official API references: [Render Sandbox Python SDK](https://render.com/docs/sandboxes-sdk-python), [creating/configuring sandboxes](https://render.com/docs/sandboxes-creating), [command streaming and termination](https://render.com/docs/sandboxes-executing).
