@@ -66,6 +66,9 @@ def sign_out(request):
     state = current_oracle_session(request, touch=False)
     if state:
         _close_oracle_session(state)
+    from .render_sandbox import manager
+    import hashlib
+    manager.stop_owner(request.user.pk,hashlib.sha256((request.session.session_key or '').encode()).hexdigest())
     logout(request)
     if request.path.startswith('/api/'):
         return JsonResponse({'success': True, 'redirect': '/accounts/login/'})

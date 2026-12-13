@@ -37,3 +37,14 @@ class AccountMenuTests(TestCase):
         self.assertEqual(client.get('/accounts/logout/').status_code,405)
         self.assertEqual(client.post('/accounts/logout/').status_code,403)
         self.assertIn(SESSION_KEY,client.session)
+
+    def test_oracle_views_include_fullscreen_account_access(self):
+        for view in ['sqlplus','settings','history']:
+            with self.subTest(view=view):
+                client=self.authenticated_client()
+                response=client.get('/oracle-sql/?view='+view,HTTP_X_COMPILER_TAB='a'*64)
+                self.assertEqual(response.status_code,200)
+                html=response.content.decode()
+                self.assertIn('class="oracle-workspace-account"',html)
+                self.assertIn('data-compiler-account-menu',html)
+                self.assertIn('action="/accounts/logout/"',html)

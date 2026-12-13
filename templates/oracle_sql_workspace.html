@@ -553,7 +553,7 @@
 </script>
   <script src="/portal/assets/compiler-header.js?v=20261114" defer></script>
 <link rel="stylesheet" href="/portal/assets/compiler-professional.css?v=20261116-shared-cards">
-</head>
+<link rel="stylesheet" href="{% asset_url 'compiler-account-menu.css' %}"><script src="{% asset_url 'compiler-account-menu.js' %}" defer></script></head>
 
 <body class="oracle-ide-page professional-ui" data-user-id="{{ request.user.pk }}" data-login-id="{{ request.user.last_login|date:'U.u' }}" data-teacher="{{ is_teacher|yesno:'true,false' }}" data-student="{{ is_student|yesno:'true,false' }}" data-can-manage-compiler-tabs="{{ can_manage_compiler_tabs|yesno:'true,false' }}">
   <div class="ide-shell icon-nav-left" id="ideShell">
@@ -571,7 +571,7 @@
         <button type="button" class="ide-nav-item" data-view="settings" data-theme-tooltip="Settings" aria-label="Settings"><span>⚙</span><b>Settings</b></button>
         {% if is_teacher %}<a class="ide-nav-item" href="/portal/teacher/remote-code/" data-theme-tooltip="Remote code" aria-label="Remote code"><span>&lt;/&gt;</span><b>Remote code</b></a>{% endif %}
         {% if is_student %}<button type="button" class="ide-nav-item" data-view="sharedCode" data-theme-tooltip="Shared code" aria-label="Shared code"><span>&lt;/&gt;</span><b>Shared code</b></button>{% endif %}
-        <a class="ide-nav-item" href="/online-compiler/" aria-label="All compilers" data-theme-tooltip="All compilers"><span aria-hidden="true">▦</span><b>All compilers</b></a><span class="ide-nav-spacer"></span><button type="button" class="ide-nav-fullscreen" id="navFullscreenBtn" data-theme-tooltip="Maximize workspace" aria-label="Maximize workspace">⛶</button><button type="button" class="ide-nav-collapse" id="navModeBtn" data-theme-tooltip="Expand navigation labels" aria-label="Expand navigation labels">⇥</button>
+        <a class="ide-nav-item" href="/online-compiler/" aria-label="All compilers" data-theme-tooltip="All compilers"><span aria-hidden="true">▦</span><b>All compilers</b></a><span class="ide-nav-spacer"></span><div class="oracle-workspace-account">{% include "compiler_account_menu.html" %}</div><button type="button" class="ide-nav-fullscreen" id="navFullscreenBtn" data-theme-tooltip="Maximize workspace" aria-label="Maximize workspace">⛶</button><button type="button" class="ide-nav-collapse" id="navModeBtn" data-theme-tooltip="Expand navigation labels" aria-label="Expand navigation labels">⇥</button>
       </nav>
 
       <main class="ide-main" id="ideMain">

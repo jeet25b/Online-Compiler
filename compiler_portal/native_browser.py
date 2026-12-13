@@ -22,4 +22,4 @@ def compiler_page(request, language):
 @login_required
 @require_GET
 def browser_status(request):
-    return JsonResponse({'ready': False, 'message': 'This deployment runs C/C++ in the browser. Server execution and GDB are unavailable.'})
+    return JsonResponse({'ready': False, 'message': 'Execution uses Render sandboxes or the optional browser runner. GDB debugging is unavailable.'})

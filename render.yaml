@@ -25,3 +25,14 @@ services:
         sync: false
       - key: ORACLE_ALLOWED_HOSTS
         sync: false
+
+      - key: RENDER_API_KEY
+        sync: false
+      - key: RENDER_WORKSPACE_ID
+        sync: false
+      - key: RENDER_SANDBOX_GROUP_ID
+        sync: false
+      - key: RENDER_SANDBOX_IMAGE
+        sync: false
+      - key: RENDER_SANDBOX_MAX_ACTIVE
+        value: "2"

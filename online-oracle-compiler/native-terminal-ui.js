@@ -16,6 +16,7 @@ const palette=new MutationObserver(theme);palette.observe(document.documentEleme
 document.addEventListener('ooc-theme-change',theme);window.addEventListener('resize',resize);
 root.nativeTerminal={
  onInput(fn){handler=fn;},
+ get inputHandler(){return handler;},
  start(){term.reset();term.options.disableStdin=false;term.options.cursorBlink=true;resize();term.focus();},
  finish(){term.options.disableStdin=true;term.options.cursorBlink=false;},
  write(value){if(value)term.write(String(value));},

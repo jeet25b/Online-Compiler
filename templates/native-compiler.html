@@ -3,7 +3,7 @@
 {% block dashboard_content %}
 <link rel="stylesheet" href="{% asset_url 'native-compiler.css' %}">
 
-<section class="native-compiler native-ide" data-browser-only="true" data-role="{{ portal_role }}" data-language="{{ language }}" data-user-id="{{ user.pk }}" aria-label="{{ language_label }} development environment">
+<section class="native-compiler native-ide" data-browser-only="false" data-role="{{ portal_role }}" data-language="{{ language }}" data-user-id="{{ user.pk }}" aria-label="{{ language_label }} development environment">
   {% csrf_token %}
   <svg class="ide-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
     <symbol id="ni-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-16-2 20"/></symbol>
@@ -44,7 +44,7 @@
       <details class="ide-menu" hidden><summary>Collaborate</summary><div class="ide-menu-popover"><button hidden id="nativeShareCode" type="button">Share Code</button><button hidden id="nativeRemoteCode" type="button">Remote Code</button></div></details><details class="ide-menu"><summary>Help</summary><div class="ide-menu-popover"><button type="button" id="nativeKeyboardHelp">Keyboard shortcuts</button><button id="nativeCheck" type="button">Check runner</button></div></details>
     </nav>
     <span class="ide-workspace-title">{% if language == 'C' %}main.c{% else %}main.cpp{% endif %}<span> — {{ language_label }} workspace</span></span>
-    <div class="ide-run-actions"><label class="ide-sr-only" for="nativeExecutionTarget">Execution location</label><select id="nativeExecutionTarget" aria-label="Execution location"><option value="browser" selected>Browser · this PC</option></select><button type="button" class="ide-button ide-build-profile" id="nativeBuildSettings" data-open-build-settings>Build settings</button><button class="ide-button ide-run" id="nativeRun" type="button" disabled><svg><use href="#ni-play"/></svg><span data-run-label>Compile &amp; run</span></button><button class="ide-button" hidden id="nativeDebugStart" type="button" disabled><svg><use href="#ni-debug"/></svg>Debug</button><button class="ide-icon-button" id="nativeFocus" type="button" aria-label="Focus editor" data-ide-tip="Focus editor (Esc to return)"><svg><use href="#ni-expand"/></svg></button></div>
+    <div class="ide-run-actions"><label class="ide-sr-only" for="nativeExecutionTarget">Execution location</label><select id="nativeExecutionTarget" aria-label="Execution location"><option value="server" selected>Render sandbox · cloud</option><option value="browser">Browser · this PC</option></select><button type="button" class="ide-button ide-build-profile" id="nativeBuildSettings" data-open-build-settings>Build settings</button><button class="ide-button ide-run" id="nativeRun" type="button" disabled><svg><use href="#ni-play"/></svg><span data-run-label>Compile &amp; run</span></button><button class="ide-button" hidden id="nativeDebugStart" type="button" disabled><svg><use href="#ni-debug"/></svg>Debug</button><button class="ide-icon-button" id="nativeFocus" type="button" aria-label="Focus editor" data-ide-tip="Focus editor (Esc to return)"><svg><use href="#ni-expand"/></svg></button></div>
   </div>
   <input id="nativeProjectFiles" type="file" accept=".c,.cpp,.cc,.cxx,.h,.hpp,.hh,.hxx" multiple hidden><input id="nativeFile" type="file" accept=".c,.cpp,.cc,.cxx,.txt" hidden>
   <div class="ide-body">
@@ -102,4 +102,5 @@
 <script src="{% asset_url 'native-compiler.js' %}" defer></script>
 <script src="{% asset_url 'native-workspace.js' %}" defer></script>
 <script src="{% asset_url 'native-editor-controls.js' %}" defer></script>
+<script src="{% asset_url 'render-terminal.js' %}" defer></script>
 {% endblock %}
