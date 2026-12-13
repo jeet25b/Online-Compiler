@@ -79,3 +79,11 @@ body:has(.native-ide){overflow:hidden}
 .native-compiler .monaco-editor .mtk1{color:var(--text)!important}
 
 .native-compiler .monaco-editor .code-reserved-keyword,.native-compiler .monaco-editor .code-reserved-keyword *{color:var(--code-keyword)!important;font-weight:700!important}
+
+.native-compiler .monaco-editor .code-syntax-string,.native-compiler .monaco-editor .code-syntax-string *{color:var(--code-string)!important}
+
+.native-compiler .monaco-editor .code-syntax-number,.native-compiler .monaco-editor .code-syntax-number *{color:var(--code-number)!important}
+
+.native-compiler .monaco-editor .code-syntax-comment,.native-compiler .monaco-editor .code-syntax-comment *{color:var(--code-comment)!important}
+
+.native-compiler .monaco-editor .code-syntax-directive,.native-compiler .monaco-editor .code-syntax-directive *{color:var(--code-keyword)!important}

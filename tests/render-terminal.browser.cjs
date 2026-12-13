@@ -43,7 +43,7 @@ const folder=process.env.COMPILER_PREVIEW_DIR,assets=path.join(process.cwd(),'on
    await page.selectOption('#nativeExecutionTarget','server');
    const python=language==='python',run='#'+(python?'pythonRun':'nativeRun'),stop='#'+(python?'pythonStop':'nativeLiveStop'),eof='#'+(python?'pythonEOF':'nativeLiveEOF');
    await page.waitForFunction(run=>document.querySelector('.native-compiler')?.renderTerminal&&document.querySelector('.native-compiler')?.nativeCompiler?.editor&&!document.querySelector(run).disabled,run);
-   await page.evaluate(python=>{document.querySelector('.native-compiler').nativeCompiler.editor.setValue(python?'name = 1\nfound = name + 2\nif found:\n print(found)':'int main(void) {\n int name = 1;\n int found = name + 2;\n return found;\n}');},python);
+   await page.evaluate(python=>{document.querySelector('.native-compiler').nativeCompiler.editor.setValue(python?'# sample comment\nname = 1\nfound = name + 2\nif found:\n print("Hello", found)':'// sample comment\nint main(void) {\n int name = 1;\n int found = name + 2;\n return found;\n}');},python);
    // Exercise the real UI in both directions; direct dataset changes miss toggle-order bugs.
    for(const selectedTheme of [theme,theme==='light'?'dark':'light',theme]){
     if(await page.evaluate(()=>document.documentElement.dataset.theme)!==selectedTheme)await page.locator('[data-theme-toggle]').click();
@@ -63,10 +63,12 @@ const folder=process.env.COMPILER_PREVIEW_DIR,assets=path.join(process.cwd(),'on
     assert.ok(visibility.tokens.some(t=>t.text.includes('found')),'Variable found rendered');
     assert.ok(visibility.tokens.some(t=>t.text.includes('=')),'Assignment operator rendered');
     for(const token of visibility.tokens)assert.ok(token.ratio>=4.5,`${language}/${selectedTheme} ${token.text}: contrast ${token.ratio.toFixed(2)}`);
+    await page.waitForFunction(()=>{const el=document.querySelector('.code-reserved-keyword');return el&&Number(getComputedStyle(el).fontWeight)>=600;});
     const keyword=await page.locator('.code-reserved-keyword').first().evaluate(el=>({color:getComputedStyle(el).color,weight:Number(getComputedStyle(el).fontWeight)}));
     const identifier=await page.locator('.view-line span').filter({hasText:'name'}).last().evaluate(el=>getComputedStyle(el).color);
     assert.notEqual(keyword.color,identifier,`${language}/${selectedTheme} keyword differs from identifier`);
     assert.ok(keyword.weight>=600,'Reserved keywords are visibly heavier');
+    for(const category of ['number','comment',...(python?['string']:[])]){const color=await page.locator('.code-syntax-'+category).first().evaluate(el=>getComputedStyle(el).color);assert.notEqual(color,identifier,`${language}/${selectedTheme} ${category} differs from identifier`);}
     assert.ok(visibility.terminal>=4.5,`${language}/${selectedTheme} terminal contrast`);
     console.log(`PASS visibility ${language}/${selectedTheme}: variables/operators >=4.5:1; terminal ${visibility.terminal.toFixed(1)}:1`);
    }
