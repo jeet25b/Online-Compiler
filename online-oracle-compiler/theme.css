@@ -443,3 +443,7 @@
     transition-duration: .01ms !important;
   }
 }
+
+/* Paired syntax colors shared by all programming editors. */
+:root[data-theme="light"]{--code-keyword:#5b21b6;--code-string:#9a3412;--code-number:#075985;--code-comment:#52647a}
+:root[data-theme="dark"]{--code-keyword:#c4b5fd;--code-string:#fdba74;--code-number:#7dd3fc;--code-comment:#a8b8cd}
