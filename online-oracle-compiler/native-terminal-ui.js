@@ -17,8 +17,8 @@ document.addEventListener('ooc-theme-change',theme);window.addEventListener('res
 root.nativeTerminal={
  onInput(fn){handler=fn;},
  get inputHandler(){return handler;},
- start(){term.reset();term.options.disableStdin=false;term.options.cursorBlink=true;resize();term.focus();},
- finish(){term.options.disableStdin=true;term.options.cursorBlink=false;},
+ start(){term.reset();term.write("\x1b[?25h");term.options.disableStdin=false;term.options.cursorBlink=true;resize();term.focus();},
+ finish(){term.write("\x1b[?25l");term.options.disableStdin=true;term.options.cursorBlink=false;},
  write(value){if(value)term.write(String(value));},
  focus(){resize();term.focus();},
  clear(){term.reset();},
@@ -26,6 +26,6 @@ root.nativeTerminal={
  text(){const buffer=term.buffer.active,lines=[];for(let i=0;i<buffer.length;i++)lines.push(buffer.getLine(i)?.translateToString(true)||'');return lines.join('\n').trimEnd();},
  get instance(){return term;}
 };
-theme();resize();term.writeln('Run a program, then type here when it asks for input.');
+theme();resize();term.writeln('Run a program, then type here when it asks for input.');term.write('\x1b[?25l');
 window.addEventListener('pagehide',event=>{if(event.persisted)return;observer.disconnect();palette.disconnect();term.dispose();});
 })();

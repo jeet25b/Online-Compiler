@@ -1,4 +1,4 @@
-"""Authenticated Python workspace. Execution is isolated to a browser worker."""
+"""Authenticated Python workspace with Render execution and optional browser worker."""
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.http import HttpResponseNotAllowed, HttpResponseForbidden

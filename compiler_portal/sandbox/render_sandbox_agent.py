@@ -1,6 +1,6 @@
 """Runs ONLY inside an ephemeral Render sandbox, never in the web process."""
-import base64
 import codecs
+import ctypes
 import json
 import os
 from pathlib import Path
@@ -34,6 +34,8 @@ def child_limits(memory, cpu):
     os.setgroups([])
     os.setgid(65534)
     os.setuid(65534)
+    if ctypes.CDLL(None, use_errno=True).prctl(38, 1, 0, 0, 0) != 0:
+        raise OSError(ctypes.get_errno(), "Could not enable no-new-privileges.")
 
 
 def execute(command, server, seconds, *, interactive=False):
@@ -64,11 +66,11 @@ def execute(command, server, seconds, *, interactive=False):
                     with client:
                         client.settimeout(2)
                         data = bytearray()
-                        while len(data) <= 65536:
-                            chunk = client.recv(65536 - len(data) + 1)
+                        while len(data) <= 200000:
+                            chunk = client.recv(200000 - len(data) + 1)
                             if not chunk: break
                             data.extend(chunk)
-                        if len(data) > 65536: continue
+                        if len(data) > 200000: continue
                         message = json.loads(data)
                         if interactive:
                             if message.get('action') == 'eof': os.write(master, b'\x04')

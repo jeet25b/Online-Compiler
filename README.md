@@ -4,7 +4,7 @@ Standalone deployment copy of the existing Oracle SQL/PLSQL compiler. Source pro
 
 ## Scope
 
-Retains the existing Oracle editor/terminal, results, object browser, history, saved connections, themes and compiler preferences. FreeSQL and administrator-approved Oracle database hosts are the execution targets. Classroom dashboards, daily tasks, tests, assignments, attendance, native language compilers and remote teacher control have no mounted routes. The original isolated project checker is available as File checker, with its sandbox prerequisites. Underlying shared model definitions, migrations and some helper modules remain for compatibility; this is not a new minimal schema.
+Retains the existing Oracle editor/terminal, results, object browser, history, saved connections, themes and compiler preferences. FreeSQL and administrator-approved Oracle database hosts are the execution targets. Classroom dashboards, daily tasks, tests, assignments, attendance and remote teacher control have no mounted routes. C/C++ and Python pages use the Render sandbox execution broker, with an optional browser fallback. See [Render sandbox setup](RENDER_SANDBOX_SETUP.md) for the required server configuration. The original isolated project checker is available as File checker, with its sandbox prerequisites. Underlying shared model definitions, migrations and some helper modules remain for compatibility; this is not a new minimal schema.
 
 ## Local setup (PowerShell)
 
@@ -21,7 +21,7 @@ Copy-Item .env.example .env
 
 Open http://localhost:8000. Initial access uses the superuser created above. Create account and Forgot password are available. Public registration verifies email before activating the account; configure a transactional email provider as described in ACCOUNT_FEATURES.md. Create additional accounts with `python manage.py create_compiler_user USERNAME`; the password is prompted privately. An account management UI is a follow-up. Change portal passwords at `/accounts/password/`.
 
-Portal records use Neon/PostgreSQL when DATABASE_URL is set. Local development can use SQLite under runtime/. Production refuses to start without durable PostgreSQL storage. This is not a database execution target: practice commands only go to Oracle. Saved SQL files and uploaded media also use the portal database. Keep encrypted backups and preserve the security keys. Never put portal metadata in a user's practice schema. Retaining the old models means migrations create unused classroom tables too.
+Portal records use Neon/PostgreSQL when DATABASE_URL is set. Local development can use SQLite under runtime/. Production refuses to start without durable PostgreSQL storage. This is not a database execution target: SQL practice commands go to Oracle; C/C++/Python programs execute in isolated Render sandboxes. Saved SQL files and uploaded media also use the portal database. Keep encrypted backups and preserve the security keys. Never put portal metadata in a user's practice schema. Retaining the old models means migrations create unused classroom tables too.
 
 ## FreeSQL and local Oracle
 

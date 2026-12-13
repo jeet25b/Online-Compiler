@@ -56,6 +56,10 @@ class CompilerTabMiddleware:
         return None
 
     def close(self, request):
+        if request.user.is_authenticated:
+            from compiler_portal.render_sandbox import manager
+            login=hashlib.sha256((request.session.session_key or '').encode()).hexdigest()
+            manager.stop_owner(request.user.pk,login)
         from .views import _oracle_sessions, _close_oracle_session, _lock
         with _lock:
             state = _oracle_sessions.get(request.session.session_key)

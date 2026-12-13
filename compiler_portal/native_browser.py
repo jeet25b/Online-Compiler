@@ -1,4 +1,4 @@
-"""Authenticated browser-only C/C++ pages. No host execution endpoint."""
+"""Authenticated C/C++ pages with Render execution and optional browser fallback."""
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, JsonResponse, HttpResponseNotAllowed
 from django.shortcuts import render

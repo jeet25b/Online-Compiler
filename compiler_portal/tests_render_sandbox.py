@@ -74,7 +74,7 @@ class BrokerTests(SimpleTestCase):
 
     def test_live_input_output_and_cleanup(self):
         run=self.manager.start(1,'login-A',self.program)
-        wait_for(lambda:run.state=='running')
+        wait_for(lambda:run.output=='Value: ')
         self.assertEqual(cloud.snapshot(run)['terminal'],'Value: ')
         self.provider.input(run.sandbox_id,'input','42\n')
         wait_for(lambda:run.state=='ended')
@@ -163,6 +163,28 @@ class CloudAPITests(TestCase):
             wait_for(lambda:run.stopped)
 
 
+    @patch('compiler_portal.render_sandbox.capabilities',return_value={'ready':True,'message':'Ready'})
+    def test_tab_session_end_stops_owned_runs(self,cap):
+        with patch.object(cloud,'manager',self.manager):
+            result=self.post({'action':'start','language':'C','source':'int main(){}'})
+            run=self.manager.runs[result.json()['sessionId']]
+            wait_for(lambda:run.state=='running')
+            response=self.client.post('/compiler-tab/end',HTTP_ORIGIN='http://testserver')
+            self.assertEqual(response.status_code,200)
+            wait_for(lambda:run.stopped)
+
+    @patch('compiler_portal.render_sandbox.capabilities',return_value={'ready':True,'message':'Ready'})
+    def test_bad_cursor_and_long_input_have_no_remote_side_effect(self,cap):
+        with patch.object(cloud,'manager',self.manager):
+            result=self.post({'action':'start','language':'C','source':'int main(){}','after':1})
+            self.assertEqual(result.status_code,400);self.assertEqual(len(self.manager.runs),0)
+            result=self.post({'action':'start','language':'C','source':'int main(){}'})
+            run=self.manager.runs[result.json()['sessionId']];wait_for(lambda:run.state=='running')
+            self.assertEqual(self.post({'action':'input','sessionId':run.id,'text':'ignored','after':99999}).status_code,400)
+            self.assertEqual(self.post({'action':'input','sessionId':run.id,'text':'x'*5000}).status_code,400)
+            self.assertEqual(run.state,'running')
+
+
 class SDKContractTests(SimpleTestCase):
     def test_create_policy_and_no_forwarded_secrets(self):
         from render import Render
@@ -174,3 +196,24 @@ class SDKContractTests(SimpleTestCase):
         self.assertEqual(options['network_policy'].type,'deny-all')
         self.assertEqual(options['expose_ports'],[]);self.assertEqual(options['env'],{})
         self.assertEqual(options['timeout_seconds'],300);self.assertFalse(options['wait'])
+
+    def test_input_is_uploaded_as_data_and_helper_uses_isolated_mode(self):
+        from render.sandbox import SandboxExecExit
+        uploaded=[];fake=MagicMock()
+        fake.sandboxes.exec.return_value=iter([SandboxExecExit(exit_code=0)])
+        fake.sandboxes.copy_to.side_effect=lambda sid,local,remote:uploaded.append((remote,__import__('pathlib').Path(local).read_text(encoding='utf-8')))
+        with patch('render.Render',return_value=fake),patch.dict(os.environ,{name:'configuration' for name in cloud.NAMES}):
+            provider=cloud.RenderProvider();provider.input('remote','input',"Asha; $(echo unsafe)\n")
+        self.assertEqual(json.loads(uploaded[0][1])['text'],"Asha; $(echo unsafe)\n")
+        command=fake.sandboxes.exec.call_args.args[1]
+        self.assertIn('python3 -I -c',command)
+        self.assertNotIn('Asha',command)
+
+
+class OperatorCommandTests(SimpleTestCase):
+    def test_missing_config_never_creates_cloud_compute(self):
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        with patch.dict(os.environ,{name:'' for name in cloud.NAMES}),patch('compiler_portal.management.commands.configure_render_sandbox.RenderProvider') as provider:
+            with self.assertRaises(CommandError):call_command('configure_render_sandbox')
+            provider.assert_not_called()

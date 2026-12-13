@@ -4,7 +4,6 @@ Single-process registry matches this app's Waitress/Oracle-session deployment.
 Every remote sandbox has a provider-enforced lifetime even if this process dies.
 """
 import atexit
-import base64
 import hashlib
 import json
 import logging
@@ -93,7 +92,7 @@ class RenderProvider:
 
     def events(self, sandbox_id):
         pending = ''; complete = False
-        for event in self.client.sandboxes.exec(sandbox_id, 'python3 -u /tmp/compiler-agent.py'):
+        for event in self.client.sandboxes.exec(sandbox_id, 'python3 -I -u /tmp/compiler-agent.py'):
             if hasattr(event, 'exit_code'):
                 complete = True
                 if event.exit_code: raise RuntimeError('Sandbox supervisor did not finish.')
@@ -107,10 +106,12 @@ class RenderProvider:
         if not complete: raise RuntimeError('Sandbox output stream was interrupted.')
 
     def input(self, sandbox_id, action, text=''):
-        encoded = base64.b64encode(json.dumps({'action': action, 'text': text}).encode()).decode()
-        script = "import base64,socket,sys;s=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM);s.settimeout(3);s.connect('/tmp/compiler-input.sock');s.sendall(base64.b64decode(sys.argv[1]));s.close()"
-        # All shell text is server-owned; the sole variable is base64, never source.
-        command = 'python3 -c ' + __import__('shlex').quote(script) + ' ' + encoded
+        payload=json.dumps({'action':action,'text':text},ensure_ascii=False)
+        with tempfile.TemporaryDirectory(prefix='render-input-') as folder:
+            local=Path(folder)/'input.json';local.write_text(payload,encoding='utf-8')
+            self.client.sandboxes.copy_to(sandbox_id,str(local),'/tmp/compiler-input.json')
+        script = "import socket;s=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM);s.settimeout(3);s.connect('/tmp/compiler-input.sock');s.sendall(open('/tmp/compiler-input.json','rb').read());s.close()"
+        command = 'python3 -I -c ' + __import__('shlex').quote(script)
         exit_code = None
         for event in self.client.sandboxes.exec(sandbox_id, command):
             if hasattr(event, 'exit_code'): exit_code = event.exit_code
@@ -257,6 +258,8 @@ def terminal(request):
         data = json.loads(request.body)
         if not isinstance(data, dict): raise ValueError('Invalid request.')
         action = data.get('action')
+        after=data.get('after',0)
+        if type(after) is not int or after<0 or (action=='start' and after!=0): raise ValueError('Invalid terminal cursor.')
         login = hashlib.sha256((request.session.session_key or '').encode()).hexdigest()
         if action == 'start':
             if not capabilities()['ready']: return JsonResponse({'error': capabilities()['message']}, status=503)
@@ -265,10 +268,11 @@ def terminal(request):
             run_id = data.get('sessionId')
             if not isinstance(run_id, str): raise ValueError('Choose an active cloud execution.')
             run = manager.get(run_id, request.user.pk, login)
+            snapshot(run,after)  # Validate before input/stop can change remote state.
             if action == 'stop': manager.stop(run)
             elif action in {'input', 'eof'}:
                 text = data.get('text', '')
-                if not isinstance(text, str) or len(text.encode()) > 32768 or '\0' in text: raise ValueError('Input limit is 32 KB.')
+                if not isinstance(text, str) or len(text.encode()) > 4095 or '\0' in text: raise ValueError('Input line limit is 4 KB.')
                 if run.state != 'running' or run.stopped: raise ValueError('Wait until the program is running before entering input.')
                 with run.input_lock: run.provider.input(run.sandbox_id, action, text)
             elif action != 'status': raise ValueError('Unknown cloud execution action.')
