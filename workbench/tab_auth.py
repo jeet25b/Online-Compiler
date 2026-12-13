@@ -94,6 +94,13 @@ class CompilerTabMiddleware:
         if api and (not was_authenticated or not valid):
             return JsonResponse({'error': 'Open the compiler in the signed-in tab, or sign in again.', 'sessionExpired': True, 'next': login}, status=401)
         if page and request.method == 'POST' and not valid:
+            if navigation and was_authenticated:
+                # A protected-link POST has no side effects. If browser session
+                # rotation raced the sessionStorage token, discard the body and
+                # serve the normal tab bootstrap shell; never reset the login.
+                response = HttpResponse(LOADING_SHELL.replace('</body>', '<script>location.replace('+repr(request.path)+');</script></body>'))
+                response['Cache-Control'] = 'no-store'
+                return response
             return HttpResponse('Your tab session could not be verified. Refresh the page and submit again.', status=403)
         if page and not valid:
             # Navigation cannot attach a custom header. Bootstrap from tab-only

@@ -96,6 +96,19 @@ class ProtectedFormTokenTests(SimpleTestCase):
             return HttpResponse('Published')
         response=CompilerTabMiddleware(handler)(request)
         self.assertEqual(response.content,b'Published')
+    def test_stale_navigation_token_recovers_to_bootstrap_without_signout(self):
+        from django.test import RequestFactory
+        from types import SimpleNamespace
+        from workbench.tab_auth import CompilerTabMiddleware
+        request=RequestFactory().post('/portal/compiler/CPP/',{'compiler_navigation':'1','compiler_tab_token':'b'*64},HTTP_ORIGIN='http://testserver')
+        request.user=SimpleNamespace(is_authenticated=True)
+        request.session={'compiler_tab_hash':digest('a'*64)}
+        response=CompilerTabMiddleware(lambda r:self.fail('Stale navigation must not reach the page view'))(request)
+        self.assertEqual(response.status_code,200)
+        self.assertIn(b'location.replace',response.content)
+        self.assertIn(b'/portal/compiler/CPP/',response.content)
+        self.assertIn('no-store',response['Cache-Control'])
+
     def test_invalid_form_token_is_not_silently_reloaded(self):
         from django.test import RequestFactory
         from types import SimpleNamespace
