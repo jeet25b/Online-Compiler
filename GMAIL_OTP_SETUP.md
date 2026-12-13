@@ -1,6 +1,6 @@
 # Gmail SMTP OTP setup (current default)
 
-The Online Compiler now defaults to the same delivery method as New project: smtp.gmail.com, port 587, STARTTLS, Gmail login and Google App Password. The mandatory email OTP flow is retained. No Gmail credentials have been configured by this code change.
+The LabVerse now defaults to the same delivery method as New project: smtp.gmail.com, port 587, STARTTLS, Gmail login and Google App Password. The mandatory email OTP flow is retained. No Gmail credentials have been configured by this code change.
 
 1. Enable 2-Step Verification for the sender's Google account and create an App Password if available for that account. Use the App Password, not the regular account password.
 2. Add the following private environment variables to the hosting service (or .env locally):
@@ -10,7 +10,7 @@ ACCOUNT_EMAIL_PROVIDER=gmail_smtp
 EMAIL_VERIFICATION_MODE=otp
 GMAIL_LOGIN_EMAIL=your-sender@gmail.com
 GMAIL_APP_PASSWORD=your-google-app-password
-DEFAULT_FROM_EMAIL=Online Compiler <your-sender@gmail.com>
+DEFAULT_FROM_EMAIL=LabVerse <your-sender@gmail.com>
 ```
 
 3. If ACCOUNT_EMAIL_PROVIDER was previously set to gmail, replace it with gmail_smtp. OAuth credentials are not needed for SMTP. Existing environment settings take priority over defaults.
@@ -44,7 +44,7 @@ EMAIL_VERIFICATION_MODE=otp
 GMAIL_CLIENT_ID=your-client-id
 GMAIL_CLIENT_SECRET=your-client-secret
 GMAIL_REFRESH_TOKEN=your-offline-refresh-token
-DEFAULT_FROM_EMAIL=Online Compiler <your-authorized-sender@gmail.com>
+DEFAULT_FROM_EMAIL=LabVerse <your-authorized-sender@gmail.com>
 ```
 
 The From address must be the authorized mailbox or an alias configured for that Gmail account. An API key or Gmail App Password cannot replace the OAuth refresh token. Keep existing DATABASE_URL, DJANGO_SECRET_KEY, and DB_CREDENTIALS_ENCRYPTION_KEY unchanged.

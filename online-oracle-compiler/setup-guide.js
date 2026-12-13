@@ -99,7 +99,7 @@
     ];
     if (!compiler) {
       const selection = $('[data-engine="ORACLE"][data-ready="true"]') || $('[data-engine="PLSQL"][data-ready="true"]');
-      return [{target:selection ? '[data-engine="'+selection.dataset.engine+'"][data-ready="true"]' : 'a[href="/online-compiler"]',title:'Open the Oracle compiler',text:selection ? 'Choose Oracle to open the live compiler workspace. Your teacher may need to assign a class or enable the compiler first.' : 'Choose Online Compiler, then select Oracle. Complete class selection first if the portal asks you to.',navigate:selection ? selection.dataset.href : '/online-compiler'}];
+      return [{target:selection ? '[data-engine="'+selection.dataset.engine+'"][data-ready="true"]' : 'a[href="/online-compiler"]',title:'Open the Oracle compiler',text:selection ? 'Choose Oracle to open the live compiler workspace. Your teacher may need to assign a class or enable the compiler first.' : 'Choose LabVerse, then select Oracle. Complete class selection first if the portal asks you to.',navigate:selection ? selection.dataset.href : '/online-compiler'}];
     }
     return [
       {target:'#openConnection',title:'Connect your Oracle database',text:'Select Connect to enter your personal Oracle schema details. If you need a free practice schema, the next step explains FreeSQL.'},

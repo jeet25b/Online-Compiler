@@ -20,7 +20,7 @@ def notify_account_event(user, event, request=None):
     name = user.first_name.strip() or user.username
     sign_in_url = request.build_absolute_uri("/portal/") if request else "/portal/"
     if event == "registered" and user.registration_status != PortalUser.RegistrationStatus.APPROVED:
-        subject = "Registration received · Online Oracle Compiler"
+        subject = "Registration received · LabVerse"
         body = (
             f"Hello {name},\n\n"
             "We received your account registration. It is awaiting administrator approval.\n"
@@ -28,7 +28,7 @@ def notify_account_event(user, event, request=None):
             "If you did not submit this registration, please contact the portal administrator."
         )
     else:
-        subject = "Your Online Oracle Compiler account is ready"
+        subject = "Your LabVerse account is ready"
         body = (
             f"Hello {name},\n\n"
             "Your account has been approved and is ready to use.\n"

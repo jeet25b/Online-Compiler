@@ -1,4 +1,4 @@
-# Online Oracle Compiler
+# LabVerse
 
 This is the new Teacher/Student portal frontend. Its files are kept separate from the existing Oracle workbench UI.
 

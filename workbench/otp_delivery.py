@@ -23,7 +23,7 @@ def send_email_otp(setting, recipient, code):
         password=app_password, use_tls=True, timeout=15,
     )
     message = EmailMessage(
-        subject="Your Online Oracle Compiler verification code",
+        subject="Your LabVerse verification code",
         body=f"Your verification code is {code}. It expires in 10 minutes. If you did not request this code, ignore this email.",
         from_email=sender,
         to=[recipient],
@@ -64,7 +64,7 @@ def whatsapp_recipient(setting, normalized_mobile):
 
 def send_whatsapp_otp(setting, mobile, code):
     recipient = "+" + whatsapp_recipient(setting, mobile)
-    message = f"Your Online Oracle Compiler verification code is {code}. It expires in 10 minutes. If you did not request this code, ignore this message."
+    message = f"Your LabVerse verification code is {code}. It expires in 10 minutes. If you did not request this code, ignore this message."
     try:
         import pywhatkit
     except ImportError as error:

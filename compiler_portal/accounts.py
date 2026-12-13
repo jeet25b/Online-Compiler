@@ -206,7 +206,7 @@ def deliver_verification(request, user):
     if not otp_mode():
         token = signing.dumps({'user': user.pk, 'email': user.email}, salt=ACTIVATION_SALT)
         url = request.build_absolute_uri(reverse('compiler_activate', args=[token]))
-        count = send_mail('Verify your Online Compiler account',
+        count = send_mail('Verify your LabVerse account',
             f'Your account has been created. Account ID: {account_id(user)}\nUsername: {user.username}\n\nVerify your email to activate your portal account:\n\n' + url + '\n\nThis link expires in 24 hours.',
             settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=False)
         if count != 1:
@@ -224,8 +224,8 @@ def deliver_verification(request, user):
         record.otp_sent_at = now
         record.otp_attempts = 0
         record.save(update_fields=['otp_digest', 'otp_expires_at', 'otp_sent_at', 'otp_attempts'])
-        count = send_mail('Your Online Compiler verification code',
-            f'Your account has been created. Account ID: {account_id(user)}\nUsername: {user.username}\n\nYour verification code is: {code}\n\nEnter it on the Online Compiler email verification page. '
+        count = send_mail('Your LabVerse verification code',
+            f'Your account has been created. Account ID: {account_id(user)}\nUsername: {user.username}\n\nYour verification code is: {code}\n\nEnter it on the LabVerse email verification page. '
             'It expires in 10 minutes. Do not share this code. If you did not register, ignore this email.',
             settings.DEFAULT_FROM_EMAIL, [record.email], fail_silently=False)
         if count != 1:

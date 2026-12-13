@@ -1,4 +1,4 @@
-# Online Compiler
+# LabVerse
 
 Standalone deployment copy of the existing Oracle SQL/PLSQL compiler. Source project remains unchanged.
 
@@ -9,7 +9,7 @@ Retains the existing Oracle editor/terminal, results, object browser, history, s
 ## Local setup (PowerShell)
 
 ```powershell
-cd 'D:\Online Compiler'
+cd 'D:\LabVerse'
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env

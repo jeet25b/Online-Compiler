@@ -21,7 +21,7 @@ Choose ONE provider:
 1. Open https://www.brevo.com/ and create an account on its free offering if available for your account.
 2. Add a sender email that you own and complete its verification. Ensure transactional email sending is activated on the account.
 3. Create an API key, not an SMTP password.
-4. In Render > Environment, add BREVO_API_KEY with that private API key and DEFAULT_FROM_EMAIL with the exact verified sender address (optionally `Online Compiler <verified-address>`).
+4. In Render > Environment, add BREVO_API_KEY with that private API key and DEFAULT_FROM_EMAIL with the exact verified sender address (optionally `LabVerse <verified-address>`).
 5. Keep the existing Neon URL, DJANGO_SECRET_KEY, and DB_CREDENTIALS_ENCRYPTION_KEY unchanged. Save/redeploy.
 6. Test registration and password recovery with a real inbox, including the spam folder. Provider approval and usage limits apply. Brevo may rewrite a free/unauthenticated sender address for deliverability.
 
@@ -55,7 +55,7 @@ New sandbox configuration starts with two concurrent slots total to suit small h
 
 ## Deployment and verification
 
-Commit/push the code, wait for GitHub checks, and let Render redeploy. start.py applies the additive account-email/rate-budget migration; existing accounts and saved connection records are not rewritten or deleted. Keep both security keys unchanged. Only the standalone D:\Online Compiler project was modified.
+Commit/push the code, wait for GitHub checks, and let Render redeploy. start.py applies the additive account-email/rate-budget migration; existing accounts and saved connection records are not rewritten or deleted. Keep both security keys unchanged. Only the standalone D:\LabVerse project was modified.
 
 Test public signup/email activation, portal login, eye buttons, password recovery and token reuse, database-password decryption after a portal-password reset, ordinary-user publishing denial, code escaping, report ownership, both themes and mobile layout. Local tests exercise auth/permissions/backup behavior with isolated databases and mocked email. Real email delivery, hosted PostgreSQL, visual browser behavior and isolated Oracle execution still require end-to-end checks with the configured services.
 

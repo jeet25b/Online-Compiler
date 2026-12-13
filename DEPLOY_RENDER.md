@@ -18,7 +18,7 @@ In GitHub Desktop choose Online-Compiler, review the changes, enter `Add persist
 
 ## 3. Prepare security keys and existing data
 
-If accounts or saved connections already exist in D:\Online Compiler, keep their current DJANGO_SECRET_KEY and DB_CREDENTIALS_ENCRYPTION_KEY exactly unchanged. Changing the encryption key prevents saved passwords from being decrypted. Do not copy the original classroom project's records into this standalone deployment automatically.
+If accounts or saved connections already exist in D:\LabVerse, keep their current DJANGO_SECRET_KEY and DB_CREDENTIALS_ENCRYPTION_KEY exactly unchanged. Changing the encryption key prevents saved passwords from being decrypted. Do not copy the original classroom project's records into this standalone deployment automatically.
 
 For a completely new standalone deployment, generate two separate random values locally, once:
 
@@ -39,7 +39,7 @@ The backup includes database-backed files. Older files stored on disk before thi
 
 ## 4. Initialize Neon from your computer
 
-In D:\Online Compiler, install the updated requirements and edit the private .env file to set DATABASE_URL to the Neon URL. Keep existing security keys unchanged. Leave WORKBENCH_DEPLOYMENT=local on your computer; Render will use production.
+In D:\LabVerse, install the updated requirements and edit the private .env file to set DATABASE_URL to the Neon URL. Keep existing security keys unchanged. Leave WORKBENCH_DEPLOYMENT=local on your computer; Render will use production.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
