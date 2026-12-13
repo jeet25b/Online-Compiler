@@ -8,3 +8,5 @@ body:has(.python-workspace){overflow:hidden}.python-workspace{position:fixed;ins
 
 /* Monaco default token must follow the current foreground even after a theme switch. */
 .native-compiler .monaco-editor .mtk1{color:var(--text)!important}
+
+.native-compiler .monaco-editor .code-reserved-keyword,.native-compiler .monaco-editor .code-reserved-keyword *{color:var(--code-keyword)!important;font-weight:700!important}
