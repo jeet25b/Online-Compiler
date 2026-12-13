@@ -47,6 +47,7 @@ urlpatterns = [
     path('oracle-sql/', compiler.workspace, name='oracle_sql_workspace'),
     path('oraclesql/workspace/', compiler.workspace),
     path('online-compiler/', compiler.home, name='compiler_selection'),
+    path('LabVerse/', compiler.home, name='labverse_selection'),
     path('portal/student/',compiler.home,name='student_home'),
     path('health/', compiler.health),
     path("portal/assets/<str:asset>", portal_views.portal_asset, name="portal_asset"),

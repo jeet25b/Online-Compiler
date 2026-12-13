@@ -5,7 +5,7 @@ from workbench.models import PortalUser
 from workbench.tab_auth import TOKEN_KEY,digest
 
 class AccountMenuTests(TestCase):
-    pages=['/online-compiler/','/portal/compiler/C/','/portal/compiler/CPP/','/portal/compiler/PYTHON/','/oracle-sql/','/compiler/file-checker/','/compiler/shared-code/','/accounts/password/']
+    pages=['/LabVerse/','/portal/compiler/C/','/portal/compiler/CPP/','/portal/compiler/PYTHON/','/oracle-sql/','/compiler/file-checker/','/compiler/shared-code/','/accounts/password/']
 
     def setUp(self):
         self.user=PortalUser.objects.create_user(username='logout-student',first_name='Jeetendra',role='STUDENT')
@@ -30,7 +30,7 @@ class AccountMenuTests(TestCase):
                 self.assertEqual(response.status_code,302)
                 self.assertEqual(response['Location'],'/accounts/login/')
                 self.assertNotIn(SESSION_KEY,client.session)
-                self.assertEqual(client.get('/online-compiler/').status_code,302)
+                self.assertEqual(client.get('/LabVerse/').status_code,302)
 
     def test_logout_still_requires_post_and_csrf(self):
         client=self.authenticated_client()

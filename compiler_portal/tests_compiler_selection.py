@@ -10,7 +10,7 @@ from oraplay.native_isolation import isolated_response
 class CompilerSelectionTests(SimpleTestCase):
     def setUp(self):
         self.user=SimpleNamespace(username='student',first_name='Jeetendra',get_full_name=lambda:'Jeetendra',avatar_image=None,is_authenticated=True,is_active=True,is_staff=False,is_superuser=False,role='STUDENT',has_portal_role=lambda role:role=='STUDENT')
-        self.request=RequestFactory().get('/online-compiler/');self.request.user=self.user
+        self.request=RequestFactory().get('/LabVerse/');self.request.user=self.user
 
     def test_four_compilers_on_authenticated_home(self):
         response=home(self.request)
@@ -22,7 +22,7 @@ class CompilerSelectionTests(SimpleTestCase):
 
     def test_student_login_destination(self):
         view=CompilerLogin();view.request=self.request
-        self.assertEqual(view.get_success_url(),'/online-compiler/')
+        self.assertEqual(view.get_success_url(),'/LabVerse/')
 
     def test_teacher_and_admin_destinations_preserved(self):
         view=CompilerLogin();view.request=self.request
@@ -40,7 +40,7 @@ class CompilerSelectionTests(SimpleTestCase):
             html=(settings.BASE_DIR/'templates'/name).read_text(encoding='utf-8')
             for language in ['C','CPP','PYTHON']:
                 self.assertNotIn('href="/portal/compiler/'+language+'/"',html)
-            self.assertIn('href="/online-compiler/"',html)
+            self.assertIn('href="/LabVerse/"',html)
 
     def test_fingerprinted_python_worker_keeps_isolation(self):
         headers=[]

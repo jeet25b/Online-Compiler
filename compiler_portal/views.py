@@ -25,10 +25,10 @@ class CompilerLogin(LoginView):
                 return '/admin/'
             if user.has_portal_role('TEACHER') and not user.is_superuser:
                 return '/portal/teacher/'
-            return '/online-compiler/'
+            return '/LabVerse/'
         if self.login_role == 'Administrator': return '/admin/'
         if self.login_role == 'Teacher': return '/portal/teacher/'
-        return '/online-compiler/'
+        return '/LabVerse/'
     def form_valid(self, form):
         response = super().form_valid(form)
         self.request.session['portal_active_role'] = 'TEACHER' if self.login_role == 'Teacher' and self.request.user.has_portal_role('TEACHER') else 'ADMIN' if self.request.user.is_superuser or self.request.user.has_portal_role('ADMIN') else 'TEACHER' if self.request.user.has_portal_role('TEACHER') else self.request.user.role

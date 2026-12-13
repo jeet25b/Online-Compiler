@@ -125,7 +125,7 @@ class CloudAPITests(TestCase):
         self.user=PortalUser.objects.create_user(username='cloud-student',role='STUDENT')
         self.client=Client(enforce_csrf_checks=True);self.client.force_login(self.user)
         session=self.client.session;session[TOKEN_KEY]=digest('a'*64);session.save()
-        self.client.get('/online-compiler/',HTTP_X_COMPILER_TAB='a'*64)
+        self.client.get('/LabVerse/',HTTP_X_COMPILER_TAB='a'*64)
         self.csrf=self.client.cookies[settings.CSRF_COOKIE_NAME].value
         self.provider=FakeProvider();self.manager=cloud.RunManager(lambda:self.provider)
     def tearDown(self):

@@ -1,5 +1,5 @@
     <header class="ide-topbar" id="ideTopbar">
-      <a class="ide-brand" href="/online-compiler" aria-label="Back to compiler selection"><span class="brand-mark">O</span><span><strong>LABVERSE</strong><small>CONNECT · WRITE · EXECUTE</small><small class="brand-database">ORACLE DATABASE</small></span></a>
+      <a class="ide-brand" href="/LabVerse" aria-label="Back to compiler selection"><span class="brand-mark">O</span><span><strong>ONLINE ORACLE COMPILER</strong><small>CONNECT · WRITE · EXECUTE</small><small class="brand-database">ORACLE DATABASE</small></span></a>
       <div class="ide-connection"><i id="connectionDot" class="connection-dot"></i><span id="connectionLabel">Not connected</span><span class="connection-service" id="connectionService">Oracle Database</span><button class="ide-connect-button" id="openConnection" type="button">Connect</button></div>
       <div class="ide-header-controls">
         <details class="compiler-header-menu compiler-help-menu">
@@ -19,7 +19,7 @@
           </div>
         </details>
         <button class="icon-button fullscreen-toggle compiler-header-fullscreen" id="fullscreenBtn" type="button" aria-label="Toggle full screen" data-theme-tooltip="Toggle full screen">⛶</button>
-        <a class="ide-back-link" href="/online-compiler/">LabVerse</a>
+        <a class="ide-back-link" href="/LabVerse/">Online Oracle Compiler</a>
         <div class="profile-menu"><button class="avatar-button" type="button" data-global-profile-menu aria-label="Account options" aria-haspopup="menu" aria-expanded="false" aria-controls="globalProfileMenu"><img class="avatar-image" data-global-avatar-image alt="" hidden><span data-global-avatar-initial>?</span></button><div class="profile-menu-list" id="globalProfileMenu" role="menu" hidden><a role="menuitem" href="/portal/profile/">View Profile</a><button type="button" role="menuitem" data-global-avatar-upload-trigger>Profile Photo</button><a role="menuitem" href="/accounts/password/">Reset Password</a>{% if request.user.is_superuser or request.user.role == 'ADMIN' %}<a role="menuitem" href="/admin/">Administration</a>{% elif request.user.role == 'TEACHER' %}<a role="menuitem" href="/portal/teacher/">Teacher dashboard</a>{% endif %}{% if user.is_superuser %}<a role="menuitem" href="/accounts/admin/reset-password/">Reset user password</a>{% endif %}<input class="avatar-upload-input" data-global-avatar-upload type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a profile photo" hidden><form method="post" action="/accounts/logout/">{% csrf_token %}<button type="submit" role="menuitem" id="logoutBtn">Sign out</button></form></div></div>
       </div>
     </header>
