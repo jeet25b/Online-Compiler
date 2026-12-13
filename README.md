@@ -133,3 +133,10 @@ Student login now opens `/online-compiler/`, with Oracle, C, C++ and Python card
 The bundled `online-oracle-compiler/vendor/pyodide/python_stdlib.zip` is required at runtime and must be included in the source deployment. Its explicit `.gitignore` exception overrides the general ZIP ignore rule. Render builds run `python verify_python_runtime.py` before installing dependencies; missing or changed pinned runtime files fail the build instead of publishing a broken Python compiler. Worker startup errors are shown in the terminal, and versioned worker URLs retain cross-origin isolation headers.
 
 Validation: `compiler_portal.tests_compiler_selection`, the existing login/workspace boundary tests and `workbench.tests_python_compiler`. `tests/python-runtime.browser.cjs` runs real Python print/input/multiple-input/EOF/Stop/error checks and verifies selection/Oracle navigation and both themes. Set PLAYWRIGHT_MODULE and CHROME_PATH for your browser tooling, and COMPILER_PREVIEW_DIR to the directory containing rendered `python.html`, `selection.html` and `oracle.html` fixtures.
+
+
+### Account menu and reliable logout
+
+The compiler chooser, C/C++, Python and signed-in account pages use `compiler_account_menu.html`, with an avatar/initial, All compilers, Change password and Sign out. Existing Oracle/tool-page profile/photo options remain available. Menus use shared theme tokens, dismiss on outside click or Escape, and expose keyboard labels.
+
+All Sign out actions submit a CSRF-protected POST to `/accounts/logout/`; they do not require JavaScript to log out. The Oracle profile button keeps its existing ID for keyboard/terminal integrations, while the legacy scripted logout handler allows the form to submit normally. `compiler_portal.tests_account_menu` verifies visible account/logout controls and actual session termination from eight student page types, plus rejection of GET and missing-CSRF logout requests.

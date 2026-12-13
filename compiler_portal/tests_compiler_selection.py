@@ -9,7 +9,7 @@ from oraplay.native_isolation import isolated_response
 @override_settings(ALLOWED_HOSTS=['testserver'])
 class CompilerSelectionTests(SimpleTestCase):
     def setUp(self):
-        self.user=SimpleNamespace(is_authenticated=True,is_active=True,is_staff=False,is_superuser=False,role='STUDENT',has_portal_role=lambda role:role=='STUDENT')
+        self.user=SimpleNamespace(username='student',first_name='Jeetendra',get_full_name=lambda:'Jeetendra',avatar_image=None,is_authenticated=True,is_active=True,is_staff=False,is_superuser=False,role='STUDENT',has_portal_role=lambda role:role=='STUDENT')
         self.request=RequestFactory().get('/online-compiler/');self.request.user=self.user
 
     def test_four_compilers_on_authenticated_home(self):

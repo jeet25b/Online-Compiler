@@ -81,7 +81,7 @@ window.CompilerMergeObjects = (previous, incoming, names) => {
   });
   document.addEventListener('click', async (event) => {
     const button = event.target instanceof Element ? event.target.closest('#logoutBtn') : null;
-    if (!button) return;
+    if (!button || button.closest('form[action="/accounts/logout/"]')) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     button.disabled = true;

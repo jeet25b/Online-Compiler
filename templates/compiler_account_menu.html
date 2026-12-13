@@ -1,0 +1,6 @@
+{% if user.is_authenticated %}
+<details class="compiler-account-menu" data-compiler-account-menu>
+<summary aria-label="Account options" data-theme-tooltip="Account options"><span class="compiler-account-initial">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>{% if user.avatar_image %}<img src="/api/portal/avatar" alt="" data-compiler-account-avatar>{% endif %}</summary>
+<div class="compiler-account-panel"><strong>{{ user.get_full_name|default:user.username }}</strong><span class="compiler-account-username">{{ user.username }}</span><a href="/online-compiler/">All compilers</a><a href="/accounts/password/">Change password</a>{% if user.is_superuser %}<a href="/accounts/admin/reset-password/">Reset user password</a>{% endif %}<form method="post" action="/accounts/logout/">{% csrf_token %}<button type="submit">Sign out</button></form></div>
+</details>
+{% endif %}

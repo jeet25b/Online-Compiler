@@ -3,7 +3,7 @@
 {% block dashboard_content %}
 <link rel="stylesheet" href="{% asset_url 'compiler-selection.css' %}">
 <main class="compiler-selection-page">
-<header class="compiler-selection-header"><span class="compiler-selection-kicker">LEARNING WORKSPACE</span><div class="compiler-selection-actions"><button type="button" data-theme-toggle>Change theme</button><form method="post" action="/accounts/logout/">{% csrf_token %}<button type="submit">Sign out</button></form></div></header>
+<header class="compiler-selection-header"><span class="compiler-selection-kicker">LEARNING WORKSPACE</span><div class="compiler-selection-actions"><button type="button" data-theme-toggle>Change theme</button>{% include "compiler_account_menu.html" %}</div></header>
 <h1>Choose your compiler</h1><p class="compiler-selection-intro">Select a programming environment to start practicing.</p>
 <nav class="compiler-selection-grid" aria-label="Available compilers">
 <a class="compiler-choice" href="/oracle-sql/"><span class="compiler-choice-icon" aria-hidden="true">O</span><span class="compiler-choice-copy"><strong>Oracle</strong><span>Oracle SQL and PL/SQL compiler</span></span><span class="compiler-choice-arrow" aria-hidden="true">→</span><small>SQL / PL/SQL</small></a>
