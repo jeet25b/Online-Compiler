@@ -43,7 +43,13 @@ const folder=process.env.COMPILER_PREVIEW_DIR,assets=path.join(process.cwd(),'on
    await page.selectOption('#nativeExecutionTarget','server');
    const python=language==='python',run='#'+(python?'pythonRun':'nativeRun'),stop='#'+(python?'pythonStop':'nativeLiveStop'),eof='#'+(python?'pythonEOF':'nativeLiveEOF');
    await page.waitForFunction(run=>document.querySelector('.native-compiler')?.renderTerminal&&document.querySelector('.native-compiler')?.nativeCompiler?.editor&&!document.querySelector(run).disabled,run);
-   await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;document.dispatchEvent(new Event('ooc-theme-change'));},theme);
+   // Exercise the real UI in both directions; direct dataset changes miss toggle-order bugs.
+   for(const selectedTheme of [theme,theme==='light'?'dark':'light',theme]){
+    if(await page.evaluate(()=>document.documentElement.dataset.theme)!==selectedTheme)await page.locator('[data-theme-toggle]').click();
+    await page.waitForFunction(expected=>document.documentElement.dataset.theme===expected,selectedTheme);
+    await page.waitForFunction(()=>{const root=document.querySelector('.native-compiler'),style=getComputedStyle(root),terminal=root.nativeTerminal.instance.options.theme,editor=document.querySelector('.monaco-editor');return terminal.background===style.backgroundColor&&terminal.foreground===style.color&&getComputedStyle(editor).backgroundColor===style.backgroundColor;});
+   }
+
    await page.waitForFunction(()=>{const root=document.querySelector('.native-compiler'),style=getComputedStyle(root),terminal=root.nativeTerminal.instance.options.theme,editor=document.querySelector('.monaco-editor');return terminal.background===style.backgroundColor&&terminal.foreground===style.color&&getComputedStyle(editor).backgroundColor===style.backgroundColor;});
    assert.equal(await page.locator('#nativeExecutionTarget').inputValue(),'server');
    assert.equal(await page.evaluate(()=>crossOriginIsolated),false,'Cloud execution must not depend on SharedArrayBuffer isolation.');
