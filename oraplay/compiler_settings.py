@@ -3,7 +3,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 ROOT_URLCONF = 'oraplay.urls'
 LOGIN_URL = '/accounts/login/'
-LOGIN_REDIRECT_URL = '/oracle-sql/'
+LOGIN_REDIRECT_URL = '/online-compiler/'
 LOGOUT_REDIRECT_URL = '/accounts/login/'
 ALLOWED_HOSTS = [v.strip() for v in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if v.strip()]
 render_hostname = os.environ.get('RENDER_EXTERNAL_HOSTNAME', '').strip()

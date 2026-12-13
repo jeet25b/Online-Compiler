@@ -23,7 +23,10 @@ class CompilerBoundaryTests(TestCase):
     def test_login_and_workspace(self):
         user = PortalUser.objects.create_user(username='compiler-test', password='VeryStrong-test-password-8351')
         result = self.client.post('/accounts/login/', {'username':user.username, 'password':'VeryStrong-test-password-8351', 'compiler_tab_token':'a'*64})
-        self.assertRedirects(result, '/oracle-sql/', fetch_redirect_response=False)
+        self.assertRedirects(result, '/online-compiler/', fetch_redirect_response=False)
+        chooser=self.client.get('/online-compiler/', HTTP_X_COMPILER_TAB='a'*64)
+        self.assertEqual(chooser.status_code,200)
+        self.assertEqual(chooser.content.decode().count('class="compiler-choice"'),4)
         page = self.client.get('/oracle-sql/', HTTP_X_COMPILER_TAB='a'*64)
         self.assertEqual(page.status_code, 200)
         self.assertNotContains(page, 'href="/portal/daily-tasks/"')

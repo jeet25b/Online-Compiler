@@ -31,3 +31,6 @@ reports/
 *.bak
 
 /private_uploads/
+
+# Required Python browser standard library, shipped with the pinned runtime.
+!/online-oracle-compiler/vendor/pyodide/python_stdlib.zip

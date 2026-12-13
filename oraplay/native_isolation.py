@@ -3,7 +3,7 @@
 
 def isolated_response(start_response, path):
     """Wrap WSGI start_response without changing unrelated response headers."""
-    worker = path in {'/portal/assets/native-wasm-worker.js', '/portal/assets/python-worker.js'}
+    worker = (path.startswith('/portal/assets/') and path.rsplit('/', 1)[-1] in {'native-wasm-worker.js', 'python-worker.js'})
     page = path in {
         '/portal/compiler/C/', '/portal/compiler/CPP/', '/portal/compiler/PYTHON/',
         '/portal/compiler/c/', '/portal/compiler/cpp/',

@@ -3,7 +3,7 @@ services:
     name: online-compiler
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    buildCommand: python verify_python_runtime.py && pip install -r requirements.txt && python manage.py collectstatic --noinput
     startCommand: python start.py
     healthCheckPath: /health/
     envVars:

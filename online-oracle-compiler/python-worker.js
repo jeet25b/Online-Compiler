@@ -5,7 +5,11 @@ let runtime;
 self.onmessage=async({data})=>{
  try {
   postMessage({type:'status',text:'Loading Python…'});
-  runtime=await loadPyodide({indexURL:'/portal/vendor/pyodide/'});
+  let total=0;
+  function output(chunk){total+=chunk.length;if(total>200000)throw Error('Output limit reached (200 KB).');postMessage({type:'output',text:chunk});}
+  const stdlib=await fetch('/portal/vendor/pyodide/python_stdlib.zip',{method:'HEAD'});
+  if(!stdlib.ok)throw Error('Python standard library could not load (HTTP '+stdlib.status+'). The deployment must include python_stdlib.zip.');
+  runtime=await loadPyodide({indexURL:'/portal/vendor/pyodide/',stdout:text=>output(text+'\n'),stderr:text=>output(text+'\n')});
   const control=new Int32Array(data.input,0,4),bytes=new Uint8Array(data.input,16),decoder=new TextDecoder();
   runtime.setStdin({stdin(){
    postMessage({type:'input'});
@@ -15,8 +19,6 @@ self.onmessage=async({data})=>{
    const text=decoder.decode(bytes.slice(0,Atomics.load(control,1)));
    Atomics.store(control,0,0);postMessage({type:'consumed'});return text;
   },isatty:true});
-  let total=0;
-  function output(chunk){total+=chunk.length;if(total>200000)throw Error('Output limit reached (200 KB).');postMessage({type:'output',text:chunk});}
   const decoderOut=new TextDecoder();
   runtime.setStdout({write(buffer){output(decoderOut.decode(buffer,{stream:true}));return buffer.length;},isatty:true});
   runtime.setStderr({write(buffer){output(new TextDecoder().decode(buffer));return buffer.length;},isatty:true});

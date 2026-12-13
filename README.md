@@ -124,3 +124,12 @@ Apply database migrations before starting updated code. WSGI starts an expiry wo
 ## Python browser compiler
 
 The compiler chooser includes Python at `/portal/compiler/PYTHON/`. The locally bundled Pyodide 0.27.7 runtime runs standard-library Python in a dedicated browser worker. `input()` accepts text in the same terminal. Stop or Ctrl+C terminates the worker; runs stop after five minutes and output is limited to 200 KB. Source drafts are saved per user on the device; files can be opened or downloaded as `main.py`. Edit and View menus share the existing clipboard and font controls. HTTPS and cross-origin isolation are required for interactive input. No host Python execution endpoint or third-party package installation is exposed.
+
+
+### Student compiler selection and Python deployment
+
+Student login now opens `/online-compiler/`, with Oracle, C, C++ and Python cards. `/portal/student/` also opens this selector. Oracle SQL/PLSQL and its tool pages show one **All compilers** link instead of C/C++/Python shortcuts. Teacher and administrator login destinations remain unchanged.
+
+The bundled `online-oracle-compiler/vendor/pyodide/python_stdlib.zip` is required at runtime and must be included in the source deployment. Its explicit `.gitignore` exception overrides the general ZIP ignore rule. Render builds run `python verify_python_runtime.py` before installing dependencies; missing or changed pinned runtime files fail the build instead of publishing a broken Python compiler. Worker startup errors are shown in the terminal, and versioned worker URLs retain cross-origin isolation headers.
+
+Validation: `compiler_portal.tests_compiler_selection`, the existing login/workspace boundary tests and `workbench.tests_python_compiler`. `tests/python-runtime.browser.cjs` runs real Python print/input/multiple-input/EOF/Stop/error checks and verifies selection/Oracle navigation and both themes. Set PLAYWRIGHT_MODULE and CHROME_PATH for your browser tooling, and COMPILER_PREVIEW_DIR to the directory containing rendered `python.html`, `selection.html` and `oracle.html` fixtures.

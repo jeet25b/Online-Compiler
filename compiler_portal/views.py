@@ -25,10 +25,10 @@ class CompilerLogin(LoginView):
                 return '/admin/'
             if user.has_portal_role('TEACHER') and not user.is_superuser:
                 return '/portal/teacher/'
-            return '/oracle-sql/'
+            return '/online-compiler/'
         if self.login_role == 'Administrator': return '/admin/'
         if self.login_role == 'Teacher': return '/portal/teacher/'
-        return '/oracle-sql/'
+        return '/online-compiler/'
     def form_valid(self, form):
         response = super().form_valid(form)
         self.request.session['portal_active_role'] = 'TEACHER' if self.login_role == 'Teacher' and self.request.user.has_portal_role('TEACHER') else 'ADMIN' if self.request.user.is_superuser or self.request.user.has_portal_role('ADMIN') else 'TEACHER' if self.request.user.has_portal_role('TEACHER') else self.request.user.role
@@ -47,8 +47,10 @@ class CompilerPassword(PasswordChangeView):
     template_name = 'compiler_password.html'
     success_url = '/oracle-sql/'
 
+@login_required
+@ensure_csrf_cookie
 def home(request):
-    return redirect('/oracle-sql/' if request.user.is_authenticated else '/accounts/login/')
+    return render(request,'compiler_selection.html')
 
 @login_required
 @ensure_csrf_cookie
