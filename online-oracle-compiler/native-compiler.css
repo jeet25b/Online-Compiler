@@ -74,3 +74,6 @@ body:has(.native-ide){overflow:hidden}
 
 /* Keep embedded rendering surfaces tied to current tokens during live theme changes. */
 .native-compiler :is(.monaco-editor,.monaco-editor-background,.margin,.xterm-viewport,.xterm-screen){background-color:var(--surface)!important}
+
+/* Monaco default token must follow the current foreground even after a theme switch. */
+.native-compiler .monaco-editor .mtk1{color:var(--text)!important}

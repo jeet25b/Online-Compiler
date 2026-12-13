@@ -43,11 +43,28 @@ const folder=process.env.COMPILER_PREVIEW_DIR,assets=path.join(process.cwd(),'on
    await page.selectOption('#nativeExecutionTarget','server');
    const python=language==='python',run='#'+(python?'pythonRun':'nativeRun'),stop='#'+(python?'pythonStop':'nativeLiveStop'),eof='#'+(python?'pythonEOF':'nativeLiveEOF');
    await page.waitForFunction(run=>document.querySelector('.native-compiler')?.renderTerminal&&document.querySelector('.native-compiler')?.nativeCompiler?.editor&&!document.querySelector(run).disabled,run);
+   await page.evaluate(python=>{document.querySelector('.native-compiler').nativeCompiler.editor.setValue(python?'name = 1\nfound = name + 2\nprint(found)':'int main(void) {\n int name = 1;\n int found = name + 2;\n return found;\n}');},python);
    // Exercise the real UI in both directions; direct dataset changes miss toggle-order bugs.
    for(const selectedTheme of [theme,theme==='light'?'dark':'light',theme]){
     if(await page.evaluate(()=>document.documentElement.dataset.theme)!==selectedTheme)await page.locator('[data-theme-toggle]').click();
     await page.waitForFunction(expected=>document.documentElement.dataset.theme===expected,selectedTheme);
     await page.waitForFunction(()=>{const root=document.querySelector('.native-compiler'),style=getComputedStyle(root),terminal=root.nativeTerminal.instance.options.theme,editor=document.querySelector('.monaco-editor');return terminal.background===style.getPropertyValue('--surface').trim()&&terminal.foreground===style.getPropertyValue('--text').trim()&&getComputedStyle(editor).backgroundColor===style.backgroundColor;});
+    const visibility=await page.evaluate(()=>{
+     const root=document.querySelector('.native-compiler'),editor=document.querySelector('.monaco-editor');
+     function rgb(value){const probe=document.createElement('span');probe.style.color=value;root.append(probe);const result=getComputedStyle(probe).color.match(/[\d.]+/g).slice(0,3).map(Number);probe.remove();return result;}
+     function luminance(color){return rgb(color).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);}
+     function contrast(a,b){const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
+     const background=getComputedStyle(editor).backgroundColor;
+     const tokens=[...editor.querySelectorAll('.view-line span')].filter(el=>el.children.length===0&&/name|found|[=+]/.test(el.textContent)).map(el=>({text:el.textContent,ratio:contrast(getComputedStyle(el).color,background),weight:getComputedStyle(el).fontWeight}));
+     const terminal=root.nativeTerminal.instance.options.theme;
+     return {tokens,terminal:contrast(terminal.foreground,terminal.background)};
+    });
+    assert.ok(visibility.tokens.some(t=>t.text.includes('name')),'Variable name rendered');
+    assert.ok(visibility.tokens.some(t=>t.text.includes('found')),'Variable found rendered');
+    assert.ok(visibility.tokens.some(t=>t.text.includes('=')),'Assignment operator rendered');
+    for(const token of visibility.tokens)assert.ok(token.ratio>=4.5,`${language}/${selectedTheme} ${token.text}: contrast ${token.ratio.toFixed(2)}`);
+    assert.ok(visibility.terminal>=4.5,`${language}/${selectedTheme} terminal contrast`);
+    console.log(`PASS visibility ${language}/${selectedTheme}: variables/operators >=4.5:1; terminal ${visibility.terminal.toFixed(1)}:1`);
    }
 
    await page.waitForFunction(()=>{const root=document.querySelector('.native-compiler'),style=getComputedStyle(root),terminal=root.nativeTerminal.instance.options.theme,editor=document.querySelector('.monaco-editor');return terminal.background===style.getPropertyValue('--surface').trim()&&terminal.foreground===style.getPropertyValue('--text').trim()&&getComputedStyle(editor).backgroundColor===style.backgroundColor;});
