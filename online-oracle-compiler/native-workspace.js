@@ -49,7 +49,7 @@ syncConsoleLabels();
 // Project files and drafts.
 const projectKey=`native-project:${root.dataset.userId}:${language}`;let files=[{path:main,contents:source.value}],active=main;
 function validName(name){return typeof name==='string'&&/^[A-Za-z_][A-Za-z0-9_.-]*\.(c|cpp|cc|cxx|h|hpp|hh|hxx)$/i.test(name);}
-try{const saved=JSON.parse(localStorage.getItem(projectKey)||'null');if(Array.isArray(saved)&&saved.length&&saved.every(f=>validName(f.path)&&typeof f.contents==='string')&&saved.some(f=>f.path===main))files=saved;}catch{}
+try{const saved=JSON.parse(localStorage.getItem(projectKey)||'null');if(Array.isArray(saved)&&saved.length&&saved.every(f=>validName(f.path)&&typeof f.contents==='string')&&saved.some(f=>f.path===main)&&!(saved.length===1&&!saved[0].contents.trim()))files=saved;}catch{}
 function sync(){const file=files.find(f=>f.path===active);if(file)file.contents=source.value;}
 function persist(){sync();try{localStorage.setItem(projectKey,JSON.stringify(files));}catch{message('Project storage is full. Download your files.');}}
 function selectFile(path){sync();active=path;setSource(files.find(f=>f.path===path).contents);$('nativeSourceLabel').textContent=path;renderFiles();}

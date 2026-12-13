@@ -22,7 +22,7 @@ int main() {
 }
 `;
  source.value=example;
- try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&typeof saved.source==='string'){source.value=saved.source;input.value='';}}catch{}
+ try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&typeof saved.source==='string'&&saved.source.trim()){source.value=saved.source;input.value='';}}catch{}
  function save(){try{localStorage.setItem(key,JSON.stringify({source:root.nativeProject?.mainSource??source.value,stdin:input.value}));$('nativeDraftStatus').textContent='Saved on this device';return true;}catch{$('nativeDraftStatus').textContent='Draft storage unavailable';return false;}}
  source.addEventListener('input',scheduleSave);input.addEventListener('input',scheduleSave);window.addEventListener('pagehide',save);measure();
  async function json(response){const type=response.headers.get('content-type')||'';if(!type.includes('application/json'))throw Error('Your portal login may have expired. Sign in again.');const data=await response.json();if(!response.ok)throw Error(data.error||'Compiler request failed.');return data;}
