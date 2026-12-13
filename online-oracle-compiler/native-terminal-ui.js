@@ -12,8 +12,9 @@ function theme(){const style=getComputedStyle(root),get=name=>style.getPropertyV
 term.onData(data=>handler(data));
 term.attachCustomKeyEventHandler(event=>!(event.type==='keydown'&&(event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='c'&&term.hasSelection()));
 const observer=new ResizeObserver(resize);observer.observe(host);
-const palette=new MutationObserver(theme);palette.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-palette','style','class']});
-document.addEventListener('ooc-theme-change',theme);window.addEventListener('resize',resize);
+const syncTerminalTheme=()=>requestAnimationFrame(theme);
+const palette=new MutationObserver(syncTerminalTheme);palette.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-accent','style','class']});
+document.addEventListener('ooc-theme-change',syncTerminalTheme);window.addEventListener('resize',resize);
 root.nativeTerminal={
  onInput(fn){handler=fn;},
  get inputHandler(){return handler;},

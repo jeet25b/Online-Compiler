@@ -44,6 +44,7 @@ const folder=process.env.COMPILER_PREVIEW_DIR,assets=path.join(process.cwd(),'on
    const python=language==='python',run='#'+(python?'pythonRun':'nativeRun'),stop='#'+(python?'pythonStop':'nativeLiveStop'),eof='#'+(python?'pythonEOF':'nativeLiveEOF');
    await page.waitForFunction(run=>document.querySelector('.native-compiler')?.renderTerminal&&document.querySelector('.native-compiler')?.nativeCompiler?.editor&&!document.querySelector(run).disabled,run);
    await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;document.dispatchEvent(new Event('ooc-theme-change'));},theme);
+   await page.waitForFunction(()=>{const root=document.querySelector('.native-compiler'),style=getComputedStyle(root),terminal=root.nativeTerminal.instance.options.theme,editor=document.querySelector('.monaco-editor');return terminal.background===style.backgroundColor&&terminal.foreground===style.color&&getComputedStyle(editor).backgroundColor===style.backgroundColor;});
    assert.equal(await page.locator('#nativeExecutionTarget').inputValue(),'server');
    assert.equal(await page.evaluate(()=>crossOriginIsolated),false,'Cloud execution must not depend on SharedArrayBuffer isolation.');
    await page.click(run);await page.waitForFunction(()=>document.getElementById('nativeRunStatus').textContent.startsWith('Running on Render'));
