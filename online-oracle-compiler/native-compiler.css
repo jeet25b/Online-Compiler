@@ -71,3 +71,6 @@ body:has(.native-ide){overflow:hidden}
 .native-ide .native-clipboard-text:focus-visible {outline:2px solid var(--accent-strong);outline-offset:2px}
 
 .native-ide .ide-menu-popover {max-height:min(680px,calc(100dvh - 100px));overflow-y:auto;overscroll-behavior:contain;scrollbar-color:var(--muted) var(--surface)}
+
+/* Keep embedded rendering surfaces tied to current tokens during live theme changes. */
+.native-compiler :is(.monaco-editor,.monaco-editor-background,.margin,.xterm-viewport,.xterm-screen){background-color:var(--surface)!important}

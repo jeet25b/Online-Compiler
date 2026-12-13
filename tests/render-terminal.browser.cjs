@@ -47,10 +47,10 @@ const folder=process.env.COMPILER_PREVIEW_DIR,assets=path.join(process.cwd(),'on
    for(const selectedTheme of [theme,theme==='light'?'dark':'light',theme]){
     if(await page.evaluate(()=>document.documentElement.dataset.theme)!==selectedTheme)await page.locator('[data-theme-toggle]').click();
     await page.waitForFunction(expected=>document.documentElement.dataset.theme===expected,selectedTheme);
-    await page.waitForFunction(()=>{const root=document.querySelector('.native-compiler'),style=getComputedStyle(root),terminal=root.nativeTerminal.instance.options.theme,editor=document.querySelector('.monaco-editor');return terminal.background===style.backgroundColor&&terminal.foreground===style.color&&getComputedStyle(editor).backgroundColor===style.backgroundColor;});
+    await page.waitForFunction(()=>{const root=document.querySelector('.native-compiler'),style=getComputedStyle(root),terminal=root.nativeTerminal.instance.options.theme,editor=document.querySelector('.monaco-editor');return terminal.background===style.getPropertyValue('--surface').trim()&&terminal.foreground===style.getPropertyValue('--text').trim()&&getComputedStyle(editor).backgroundColor===style.backgroundColor;});
    }
 
-   await page.waitForFunction(()=>{const root=document.querySelector('.native-compiler'),style=getComputedStyle(root),terminal=root.nativeTerminal.instance.options.theme,editor=document.querySelector('.monaco-editor');return terminal.background===style.backgroundColor&&terminal.foreground===style.color&&getComputedStyle(editor).backgroundColor===style.backgroundColor;});
+   await page.waitForFunction(()=>{const root=document.querySelector('.native-compiler'),style=getComputedStyle(root),terminal=root.nativeTerminal.instance.options.theme,editor=document.querySelector('.monaco-editor');return terminal.background===style.getPropertyValue('--surface').trim()&&terminal.foreground===style.getPropertyValue('--text').trim()&&getComputedStyle(editor).backgroundColor===style.backgroundColor;});
    assert.equal(await page.locator('#nativeExecutionTarget').inputValue(),'server');
    assert.equal(await page.evaluate(()=>crossOriginIsolated),false,'Cloud execution must not depend on SharedArrayBuffer isolation.');
    await page.click(run);await page.waitForFunction(()=>document.getElementById('nativeRunStatus').textContent.startsWith('Running on Render'));
