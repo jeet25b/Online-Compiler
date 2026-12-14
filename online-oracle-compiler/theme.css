@@ -5,6 +5,7 @@
   --surface-2: var(--canvas);
   --text: var(--ink);
   --border: var(--line);
+  --editor-line-selection: var(--accent-soft);
   --status-success: #126c4c;
   --status-warning: #815000;
   --status-error: #b4233d;
