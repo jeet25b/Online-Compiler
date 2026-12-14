@@ -9,6 +9,9 @@ def with_static_files(application):
 
     static = WhiteNoise(application, max_age=300,
         immutable_file_test=lambda path, url: '/portal/assets/fingerprinted/' in url)
+    verification = settings.BASE_DIR / 'google6b5679e8b2de4772.html'
+    if verification.is_file():
+        static.add_file_to_dictionary('/google6b5679e8b2de4772.html', str(verification))
     from .asset_manifest import portal_asset_manifest
     for name, (digest, path) in portal_asset_manifest().items():
         static.add_file_to_dictionary(f'/portal/assets/fingerprinted/{digest}/{name}', str(path))
