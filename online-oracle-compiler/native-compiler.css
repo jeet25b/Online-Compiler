@@ -93,11 +93,11 @@ body:has(.native-ide){overflow:hidden}
 /* C/C++ palette, matching the supplied editor reference. */
 :root[data-theme="light"]{
  --code-keyword:#0000cc;--code-directive:#a000a0;--code-string:#b00000;
- --code-number:#006400;--code-comment:#006400;--code-type:#0060a8;--code-function:#704000;--code-identifier:#111827;
+ --code-number:#006400;--code-comment:#006400;--code-type:#111111;--code-function:#a14a00;--code-identifier:#111111;
 }
 :root[data-theme="dark"]{
  --code-keyword:#569cd6;--code-directive:#c586c0;--code-string:#ce9178;
- --code-number:#b5cea8;--code-comment:#6a9955;--code-type:#4ec9b0;--code-function:#dcdcaa;--code-identifier:#f3f4f6;
+ --code-number:#b5cea8;--code-comment:#6a9955;--code-type:#4ec9b0;--code-function:#ffb000;--code-identifier:#f3f4f6;
 }
 
 /* Apply C/C++ token colors as Monaco decorations so every token stays visible. */
@@ -108,4 +108,4 @@ body:has(.native-ide){overflow:hidden}
 .native-compiler .monaco-editor .native-syntax-comment{color:var(--code-comment)!important}
 .native-compiler .monaco-editor .native-syntax-type{color:var(--code-type)!important}
 .native-compiler .monaco-editor .native-syntax-identifier{color:var(--code-identifier)!important}
-.native-compiler .monaco-editor .native-syntax-function{color:var(--code-function)!important}
+.native-compiler .monaco-editor .native-syntax-function{color:var(--code-function)!important;font-weight:600!important}
