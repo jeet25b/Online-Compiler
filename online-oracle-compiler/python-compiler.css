@@ -7,7 +7,7 @@ body:has(.python-workspace){overflow:hidden}.python-workspace{position:fixed;ins
 .native-compiler :is(.monaco-editor,.monaco-editor-background,.margin,.xterm-viewport,.xterm-screen){background-color:var(--surface)!important}
 
 /* Monaco default token must follow the current foreground even after a theme switch. */
-.native-compiler .monaco-editor .mtk1{color:var(--text)!important}
+.native-compiler .monaco-editor .mtk1{color:var(--code-identifier)!important}
 
 .native-compiler .monaco-editor .code-reserved-keyword,.native-compiler .monaco-editor .code-reserved-keyword *{color:var(--code-keyword)!important;font-weight:700!important}
 
@@ -18,3 +18,6 @@ body:has(.python-workspace){overflow:hidden}.python-workspace{position:fixed;ins
 .native-compiler .monaco-editor .code-syntax-comment,.native-compiler .monaco-editor .code-syntax-comment *{color:var(--code-comment)!important}
 
 .native-compiler .monaco-editor .code-syntax-directive,.native-compiler .monaco-editor .code-syntax-directive *{color:var(--code-keyword)!important}
+
+.native-compiler .monaco-editor .code-syntax-identifier,.native-compiler .monaco-editor .code-syntax-identifier *{color:var(--code-identifier)!important}
+.native-compiler .monaco-editor .code-syntax-function,.native-compiler .monaco-editor .code-syntax-function *{color:var(--code-function)!important;font-weight:600!important}

@@ -6,6 +6,8 @@
   --text: var(--ink);
   --border: var(--line);
   --editor-line-selection: var(--accent-soft);
+  --code-identifier: #111827;
+  --editor-selection-foreground: #111827;
   --editor-text-selection: color-mix(in srgb, var(--accent-strong) 30%, transparent);
   --status-success: #126c4c;
   --status-warning: #815000;
@@ -74,6 +76,8 @@
   --canvas: #0b1422;
   --accent-strong: var(--accent);
   --accent-soft: rgba(var(--accent-rgb), .17);
+  --code-identifier: #f3f4f6;
+  --editor-selection-foreground: #ffffff;
   --editor-text-selection: color-mix(in srgb, var(--accent) 40%, transparent);
   --green: var(--accent);
   --green-dark: var(--accent);
@@ -449,12 +453,12 @@
 
 /* Paired syntax colors shared by all programming editors. */
 :root[data-theme="light"]{--code-keyword:#5b21b6;--code-string:#9a3412;--code-number:#075985;--code-comment:#52647a}
-:root[data-theme="dark"]{--code-keyword:#c4b5fd;--code-string:#fdba74;--code-number:#7dd3fc;--code-comment:#a8b8cd}
+:root[data-theme="dark"]{--code-keyword:#c4b5fd;--code-string:#fdba74;--code-number:#7dd3fc;--code-comment:#a8b8cd;--code-identifier:#f3f4f6;--code-function:#fbbf24;--editor-selection-foreground:#ffffff}
 
 /* High-contrast syntax palette for light editor surfaces. */
-:root[data-theme="light"]{--code-keyword:#0000cc;--code-directive:#a000a0;--code-string:#b00000;--code-number:#006400;--code-comment:#006400;--code-type:#0060a8;--code-function:#704000}
+:root[data-theme="light"]{--code-keyword:#0000cc;--code-directive:#a000a0;--code-string:#b00000;--code-number:#006400;--code-comment:#006400;--code-type:#0060a8;--code-function:#704000;--code-identifier:#111827;--editor-selection-foreground:#111827}
 
 /* Monaco active-line overlay follows the selected accent palette in C, C++, and Python. */
 .native-monaco .view-overlays .current-line{background-color:var(--editor-line-selection)!important;border:0!important}
-/* Selected source text uses a stronger accent tint without replacing syntax colors. */
-.native-monaco .monaco-editor .view-lines .selected-text{background-color:var(--editor-text-selection)!important}
+/* Selected source text keeps a readable theme-aware foreground and accent tint. */
+.native-monaco .monaco-editor .view-lines .selected-text{background-color:var(--editor-text-selection)!important;color:var(--editor-selection-foreground)!important}
