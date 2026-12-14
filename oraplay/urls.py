@@ -1,5 +1,7 @@
 from workbench.python_compiler import compiler_page as python_compiler_page
 from django.urls import path, re_path, include
+from django.conf import settings
+from django.http import FileResponse
 from workbench import views, portal_views
 from compiler_portal import views as compiler
 from compiler_portal import files as saved_files
@@ -9,7 +11,13 @@ from django.contrib.auth import views as auth_views
 from .asset_manifest import fingerprinted_asset
 from compiler_portal import native_browser, render_sandbox
 from workbench.assessment_guard import guard_action,paste_policy
+def google_site_verification(request):
+    file_path = settings.BASE_DIR / 'google6b5679e8b2de4772.html'
+    return FileResponse(file_path.open('rb'), content_type='text/html; charset=utf-8')
+
+
 urlpatterns = [
+    path('google6b5679e8b2de4772.html', google_site_verification, name='google_site_verification'),
     path('portal/compiler/PYTHON/', python_compiler_page, name='python_compiler'),
     path('api/portal/assessment-paste-policy/<str:kind>/<int:item_id>',paste_policy,name='assessment_paste_policy'),
     path('api/portal/assessment-guard/<str:kind>/<int:item_id>',guard_action,name='assessment_guard'),
