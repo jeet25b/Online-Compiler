@@ -76,7 +76,6 @@ body:has(.native-ide){overflow:hidden}
 .native-compiler :is(.monaco-editor,.monaco-editor-background,.margin,.xterm-viewport,.xterm-screen){background-color:var(--surface)!important}
 
 /* Monaco default token must follow the current foreground even after a theme switch. */
-.native-compiler .monaco-editor .mtk1{color:var(--text)!important}
 
 .native-compiler .monaco-editor .code-reserved-keyword,.native-compiler .monaco-editor .code-reserved-keyword *{color:var(--code-keyword)!important;font-weight:500!important}
 
@@ -86,7 +85,7 @@ body:has(.native-ide){overflow:hidden}
 
 .native-compiler .monaco-editor .code-syntax-comment,.native-compiler .monaco-editor .code-syntax-comment *{color:var(--code-comment)!important}
 
-.native-compiler .monaco-editor .code-syntax-directive,.native-compiler .monaco-editor .code-syntax-directive *{color:var(--code-keyword)!important}
+.native-compiler .monaco-editor .code-syntax-directive,.native-compiler .monaco-editor .code-syntax-directive *{color:var(--code-directive)!important}
 
 :root[data-theme="light"]{--code-keyword:#0000ff;--code-directive:#c000c0;--code-string:#c00000;--code-number:#008000;--code-comment:#008000}
 :root[data-theme="dark"]{--code-keyword:#569cd6;--code-directive:#c586c0;--code-string:#ce9178;--code-number:#b5cea8;--code-comment:#6a9955}
