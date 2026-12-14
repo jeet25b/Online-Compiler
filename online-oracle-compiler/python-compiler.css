@@ -21,3 +21,7 @@ body:has(.python-workspace){overflow:hidden}.python-workspace{position:fixed;ins
 
 .native-compiler .monaco-editor .code-syntax-identifier,.native-compiler .monaco-editor .code-syntax-identifier *{color:var(--code-identifier)!important}
 .native-compiler .monaco-editor .code-syntax-function,.native-compiler .monaco-editor .code-syntax-function *{color:var(--code-function)!important;font-weight:600!important}
+/* Monaco handles focus at the caret/current line; do not outline its full-size hidden input textarea. */
+.python-workspace .native-monaco .monaco-editor textarea.inputarea:focus-visible{outline:none!important;box-shadow:none!important}
+.python-workspace .native-monaco .monaco-editor .view-overlays .current-line{background-color:var(--editor-line-selection,var(--accent-soft))!important;border:0!important;outline:none!important;box-shadow:none!important}
+.python-workspace .native-monaco .monaco-editor .margin-view-overlays .current-line-margin{border:0!important;outline:none!important;box-shadow:none!important}
