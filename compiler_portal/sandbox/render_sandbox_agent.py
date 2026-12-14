@@ -105,6 +105,7 @@ def main():
     os.chown(directory, 65534, 65534)
     for file in request['files']:
         path = directory / file['path']
+        path.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
         path.write_text(file['contents'], encoding='utf-8')
         os.chmod(path, 0o644)
     server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)

@@ -39,7 +39,8 @@ def capabilities():
 def validate_program(payload):
     language = payload.get('language')
     if language not in {'C', 'CPP', 'PYTHON'}: raise ValueError('Choose C, C++ or Python.')
-    entry = 'main.py' if language == 'PYTHON' else 'main.c' if language == 'C' else 'main.cpp'
+    default_entry = 'main.py' if language == 'PYTHON' else 'main.c' if language == 'C' else 'main.cpp'
+    entry = payload.get('entryPath', default_entry)
     files = payload.get('files', [{'path': entry, 'contents': payload.get('source', '')}])
     if not isinstance(files, list) or not 1 <= len(files) <= 20: raise ValueError('Use 1–20 source/header files.')
     clean = []; names = set(); size = 0
@@ -47,12 +48,16 @@ def validate_program(payload):
     for item in files:
         if not isinstance(item, dict): raise ValueError('Invalid source file.')
         name, contents = item.get('path'), item.get('contents')
-        if not isinstance(name, str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_.-]{0,90}\.[A-Za-z]+', name) or name.rsplit('.', 1)[-1] not in extensions or name.lower() in names:
-            raise ValueError('Use unique, flat source/header filenames for the selected language.')
+        if not isinstance(name, str) or not re.fullmatch(r'(?!/)(?!.*(?:^|/)\.{1,2}(?:/|$))[A-Za-z0-9_][A-Za-z0-9_. -]*(?:/[A-Za-z0-9_][A-Za-z0-9_. -]*){0,5}', name) or len(name) > 180 or not re.search(r'\.[A-Za-z]+$', name) or name.rsplit('.', 1)[-1].lower() not in extensions or name.lower() in names:
+            raise ValueError('Use unique relative source/header paths without parent-directory segments.')
         if not isinstance(contents, str) or '\0' in contents: raise ValueError('Source must be UTF-8 text without NUL characters.')
         size += len(contents.encode('utf-8')); names.add(name.lower()); clean.append({'path': name, 'contents': contents})
     if size > SOURCE_LIMIT or not any(item['contents'].strip() for item in clean): raise ValueError('Enter source code, up to 64 KB total.')
-    if entry not in [item['path'] for item in clean]: raise ValueError('Include ' + entry + ' as the program entry point.')
+    if entry not in [item['path'] for item in clean] or not entry.lower().endswith('.py' if language == 'PYTHON' else '.c' if language == 'C' else ('.cpp', '.cc', '.cxx')): raise ValueError('Choose a valid active source file as the program entry point.')
+    active = next(item for item in clean if item['path'] == entry)
+    if isinstance(payload.get('source'), str): active['contents'] = payload['source']
+    size = sum(len(item['contents'].encode('utf-8')) for item in clean)
+    if size > SOURCE_LIMIT: raise ValueError('Maximum 64 KB of source text.')
     options = payload.get('options') or {}
     if not isinstance(options, dict): raise ValueError('Invalid build settings.')
     standard = options.get('standard', 'c17' if language == 'C' else 'c++20')
@@ -65,8 +70,13 @@ def validate_program(payload):
     flags = ['-std=' + standard, '-Wall', '-Wextra', '-pedantic', '-fmax-errors=20', *profiles[options.get('profile', 'debug')]]
     if options.get('warnings') == 'strict': flags += ['-Wshadow', '-Wconversion', '-Wformat=2']
     if options.get('warningsAsErrors') is True: flags.append('-Werror')
+    flags.extend('-I' + directory for directory in sorted({item['path'].rsplit('/', 1)[0] for item in clean if '/' in item['path']}))
+    build_mode = options.get('buildMode', 'related')
+    if build_mode not in {'related', 'independent'}: raise ValueError('Unsupported build target.')
+    if build_mode == 'independent':
+        clean = [item for item in clean if item['path'] == entry or item['path'].lower().endswith(('.h', '.hpp', '.hh', '.hxx'))]
     return {'language': language, 'entry': entry, 'files': clean, 'compiler': 'gcc' if language == 'C' else 'g++', 'flags': flags,
-            'sources': [item['path'] for item in clean if item['path'].endswith(('.c', '.cpp', '.cc', '.cxx'))], 'run_seconds': 120}
+            'sources': [item['path'] for item in clean if item['path'].lower().endswith(('.c', '.cpp', '.cc', '.cxx'))], 'run_seconds': 120}
 
 
 class RenderProvider:

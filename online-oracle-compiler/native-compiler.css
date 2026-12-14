@@ -109,3 +109,5 @@ body:has(.native-ide){overflow:hidden}
 .native-compiler .monaco-editor .native-syntax-type{color:var(--code-type)!important}
 .native-compiler .monaco-editor .native-syntax-identifier{color:var(--code-identifier)!important}
 .native-compiler .monaco-editor .native-syntax-function{color:var(--code-function)!important;font-weight:600!important}
+
+.ide-open-file-tabs{display:flex;flex:1;min-width:0;overflow-x:auto;scrollbar-width:thin}.ide-open-file-tabs .ide-file-tab{min-width:90px;max-width:240px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-top:2px solid transparent;border-right:1px solid var(--nc-border);background:transparent;color:var(--nc-text);cursor:pointer}.ide-open-file-tabs .ide-file-tab:hover{background:var(--accent-soft)}.ide-open-file-tabs .ide-file-tab[aria-selected=true]{border-top-color:var(--accent-strong);background:var(--surface,var(--paper));color:var(--nc-text)}.ide-open-file-tabs .ide-file-tab:focus-visible{outline:2px solid var(--accent-strong);outline-offset:-2px}

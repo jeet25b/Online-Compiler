@@ -13,7 +13,7 @@ self.onmessage=async ({data})=>{
   const names=new Set();let bytes=0;
   for(const file of files){
    const allowed=language==='C'?/\.(c|h)$/i:/\.(cpp|cc|cxx|h|hpp|hh|hxx)$/i;
-   if(typeof file.path!=='string'||!/^[A-Za-z0-9_][A-Za-z0-9_. -]{0,119}$/.test(file.path)||!allowed.test(file.path)||names.has(file.path.toLowerCase()))throw Error('Invalid or duplicate project filename.');
+   if(typeof file.path!=='string'||!/^(?!\/)(?!.*(?:^|\/)\.{1,2}(?:\/|$))[A-Za-z0-9_][A-Za-z0-9_. -]*(?:\/[A-Za-z0-9_][A-Za-z0-9_. -]*){0,5}$/.test(file.path)||!allowed.test(file.path)||names.has(file.path.toLowerCase()))throw Error('Invalid or duplicate project filename.');
    if(typeof file.contents!=='string'||file.contents.includes('\0'))throw Error('Use UTF-8 source text without NUL.');
    names.add(file.path.toLowerCase());bytes+=new TextEncoder().encode(file.contents).length;
   }
@@ -24,7 +24,8 @@ self.onmessage=async ({data})=>{
   postMessage({type:'progress',text:'Loading local browser compiler…'});
   toolchain=await self.clangWasmToolchain.createToolchain({baseUrl:new URL('/portal/vendor/clang-wasm/assets/',location.origin).href});
   postMessage({type:'compiling'});
-  const flags=['-std='+options.standard,'-I.','-Wall','-Wextra','-pedantic','-ferror-limit','20',...self.clangWasmToolchain.CLANG_DRIVER_DEFAULT_ARGS];
+  const includeDirs=[...new Set(files.map(file=>file.path.includes('/')?file.path.slice(0,file.path.lastIndexOf('/')):'.'))];
+  const flags=['-std='+options.standard,'-I.',...includeDirs.map(dir=>'-I'+dir),'-Wall','-Wextra','-pedantic','-ferror-limit','20',...self.clangWasmToolchain.CLANG_DRIVER_DEFAULT_ARGS];
   const optimization={debug:'-O0',balanced:'-O1',release:'-O2',performance:'-O3',size:'-Os'};
   flags.push(optimization[options.profile]||'-O0');
   if(options.optimizationReport)flags.push('-Rpass=loop-vectorize','-Rpass-missed=loop-vectorize');
