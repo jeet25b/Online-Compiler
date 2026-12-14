@@ -117,3 +117,12 @@ body:not(.dashboard-page) { background: radial-gradient(ellipse at 14% 20%, rgba
   border-color: rgba(var(--accent-rgb), .7);
   background: rgba(var(--accent-rgb), .24);
 }
+
+/* Shared accent picker controls for SQL, C/C++, and Python compiler headers. */
+.compiler-header-palettes button{min-width:0;display:grid;justify-items:center;gap:5px;padding:8px 2px;border:1px solid transparent;border-radius:7px;background:var(--surface-2);color:var(--text);font:9px/1.5 system-ui,sans-serif;cursor:pointer}
+.compiler-header-palettes button:hover,.compiler-header-palettes button:focus-visible{border-color:var(--accent-strong);background:var(--accent-soft);color:var(--text)}
+.compiler-header-palettes button:focus-visible{outline:2px solid var(--accent-strong);outline-offset:2px}
+.compiler-header-palettes button[aria-checked=true]{border-color:var(--accent-strong);background:var(--accent-soft);color:var(--text);font-weight:700}
+.compiler-header-palettes button[aria-checked=true]:hover{background:var(--accent-soft)}
+.compiler-appearance-menu[open]>summary{border-color:var(--accent-strong);background:var(--accent-soft)}
+.compiler-header-menu>summary .palette-preview{background:var(--accent-strong)}
