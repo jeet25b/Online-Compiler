@@ -451,3 +451,6 @@
 
 /* High-contrast syntax palette for light editor surfaces. */
 :root[data-theme="light"]{--code-keyword:#0000cc;--code-directive:#a000a0;--code-string:#b00000;--code-number:#006400;--code-comment:#006400;--code-type:#0060a8;--code-function:#704000}
+
+/* Monaco active-line overlay follows the selected accent palette in C, C++, and Python. */
+.native-monaco .view-overlays .current-line{background-color:var(--editor-line-selection)!important;border:0!important}
