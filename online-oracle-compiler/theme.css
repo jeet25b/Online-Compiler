@@ -6,6 +6,7 @@
   --text: var(--ink);
   --border: var(--line);
   --editor-line-selection: var(--accent-soft);
+  --editor-text-selection: color-mix(in srgb, var(--accent-strong) 30%, transparent);
   --status-success: #126c4c;
   --status-warning: #815000;
   --status-error: #b4233d;
@@ -73,6 +74,7 @@
   --canvas: #0b1422;
   --accent-strong: var(--accent);
   --accent-soft: rgba(var(--accent-rgb), .17);
+  --editor-text-selection: color-mix(in srgb, var(--accent) 40%, transparent);
   --green: var(--accent);
   --green-dark: var(--accent);
   --green-soft: var(--accent-soft);
@@ -454,3 +456,5 @@
 
 /* Monaco active-line overlay follows the selected accent palette in C, C++, and Python. */
 .native-monaco .view-overlays .current-line{background-color:var(--editor-line-selection)!important;border:0!important}
+/* Selected source text uses a stronger accent tint without replacing syntax colors. */
+.native-monaco .monaco-editor .view-lines .selected-text{background-color:var(--editor-text-selection)!important}
