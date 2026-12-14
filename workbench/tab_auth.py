@@ -86,7 +86,16 @@ class CompilerTabMiddleware:
         navigation = (page and request.method == 'POST' and request.POST.get('compiler_navigation') == '1'
                       and request.headers.get('Origin') == request.build_absolute_uri('/').rstrip('/'))
         supplied = request.headers.get(HEADER, '') or (request.POST.get('compiler_tab_token', '') if page and request.method == 'POST' else '')
-        valid = bool(digest(supplied) and digest(supplied) == request.session.get(TOKEN_KEY))
+        token_digest = digest(supplied)
+        bound = request.session.get(TOKEN_KEY, '')
+        bound_digests = set(bound if isinstance(bound, (list, tuple, set)) else ([bound] if bound else []))
+        valid = bool(token_digest and token_digest in bound_digests)
+        # A same-origin bootstrap GET can bind a fresh capability for a newly
+        # opened tab. Keep earlier tab capabilities valid in the same login.
+        if page and request.method == 'GET' and was_authenticated and token_digest and not valid and len(bound_digests) < 20:
+            bound_digests.add(token_digest)
+            request.session[TOKEN_KEY] = sorted(bound_digests)
+            valid = True
         if page and not was_authenticated:
             response = redirect(login)
             response.delete_cookie('ora_compiler_session', samesite='Strict')
@@ -105,16 +114,19 @@ class CompilerTabMiddleware:
         if page and not valid:
             # Navigation cannot attach a custom header. Bootstrap from tab-only
             # storage before returning any authenticated compiler document.
-            script = r"""<script>(async()=>{try{const token=sessionStorage.getItem('compiler-tab-key-v1');if(token){const response=await fetch(location.href,{headers:{'X-Compiler-Tab':token},cache:'no-store'});if(response.ok&&response.headers.get('X-Compiler-Tab-Verified')==='1'){const html=await response.text();
-const page=new DOMParser().parseFromString(html,'text/html');
+            script = r"""<script>(async()=>{try{
+const key='compiler-tab-key-v1';let token=sessionStorage.getItem(key);
+if(!token){token=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');sessionStorage.setItem(key,token);}
+const response=await fetch(location.href,{headers:{'X-Compiler-Tab':token},cache:'no-store',credentials:'same-origin'});
+if(!response.ok||response.headers.get('X-Compiler-Tab-Verified')!=='1')throw new Error('Workspace verification failed');
+const html=await response.text(),page=new DOMParser().parseFromString(html,'text/html');
 await Promise.all([...page.querySelectorAll('link[rel="stylesheet"][href]')].map(source=>new Promise(resolve=>{
- const href=new URL(source.getAttribute('href'),location.href);
- if(href.origin!==location.origin){resolve();return;}
- const link=document.createElement('link');link.rel='preload';link.as='style';link.href=href.href;
- let timer;const finish=()=>{clearTimeout(timer);resolve();};
- link.onload=finish;link.onerror=finish;timer=setTimeout(finish,8000);document.head.append(link);
+ const href=new URL(source.getAttribute('href'),location.href);if(href.origin!==location.origin){resolve();return;}
+ const link=document.createElement('link');link.rel='preload';link.as='style';link.href=href.href;let timer;
+ const finish=()=>{clearTimeout(timer);resolve();};link.onload=finish;link.onerror=finish;timer=setTimeout(finish,8000);document.head.append(link);
 })));
-document.open();document.write(html);document.close();return;}}}catch(error){}try{const ended=await fetch('/compiler-tab/end',{method:'POST',credentials:'same-origin'});if(!ended.ok)throw new Error('Session reset failed');location.replace(LOGIN);}catch(error){document.body.textContent='Unable to verify your session. Check your connection, then refresh this page.';}})();</script>""".replace('LOGIN',repr(login))
+document.open();document.write(html);document.close();
+}catch(error){document.body.textContent='Unable to open this workspace tab. Refresh this page or open it from the signed-in workspace.';}})();</script>"""
             response = HttpResponse(LOADING_SHELL.replace('</body>',script+'</body>'))
             response['Cache-Control'] = 'no-store'
             return response
