@@ -18,6 +18,8 @@ def google_site_verification(request):
 
 urlpatterns = [
     path('google6b5679e8b2de4772.html', google_site_verification, name='google_site_verification'),
+    path('robots.txt', compiler.robots_txt, name='robots_txt'),
+    path('sitemap.xml', compiler.sitemap_xml, name='sitemap_xml'),
     path('portal/compiler/PYTHON/', python_compiler_page, name='python_compiler'),
     path('api/portal/assessment-paste-policy/<str:kind>/<int:item_id>',paste_policy,name='assessment_paste_policy'),
     path('api/portal/assessment-guard/<str:kind>/<int:item_id>',guard_action,name='assessment_guard'),
@@ -44,7 +46,7 @@ urlpatterns = [
     path('accounts/password-reset/sent/', auth_views.PasswordResetDoneView.as_view(template_name='compiler_account_notice.html', extra_context={'heading':'Check your email','notice':'If an active account matches your email, a password reset link has been sent.'}), name='password_reset_done'),
     path('accounts/reset/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(template_name='compiler_reset_confirm.html',success_url='/accounts/password-reset/complete/'), name='password_reset_confirm'),
     path('accounts/password-reset/complete/', auth_views.PasswordResetCompleteView.as_view(template_name='compiler_account_notice.html',extra_context={'heading':'Password updated','notice':'Sign in with your new portal password.'}), name='password_reset_complete'),
-    path('', compiler.home, name='home'),
+    path('', compiler.public_home, name='home'),
     path('portal/', compiler.home, name='portal_home'),
     path('accounts/teacher/login/', compiler.TeacherLogin.as_view(), name='teacher_login'),
     path('accounts/admin/login/', compiler.AdminLogin.as_view(), name='admin_login'),

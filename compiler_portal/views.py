@@ -6,7 +6,7 @@ from django.contrib.auth.views import LoginView, PasswordChangeView
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.csrf import ensure_csrf_cookie, csrf_protect
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 class CompilerLogin(LoginView):
     authentication_form = IdentifierLoginForm
@@ -51,6 +51,39 @@ class CompilerPassword(PasswordChangeView):
 @ensure_csrf_cookie
 def home(request):
     return render(request,'compiler_selection.html')
+
+
+@require_GET
+@ensure_csrf_cookie
+def public_home(request):
+    if request.user.is_authenticated:
+        return render(request, 'compiler_selection.html')
+    return render(request, 'public_home.html', {
+        'public_site_url': getattr(settings, 'PUBLIC_SITE_URL', 'https://online-compiler-ez7w.onrender.com').rstrip('/'),
+    })
+
+
+@require_GET
+def robots_txt(request):
+    from django.http import HttpResponse
+    base = getattr(settings, 'PUBLIC_SITE_URL', 'https://online-compiler-ez7w.onrender.com').rstrip('/')
+    body = f"User-agent: *\nAllow: /\nDisallow: /accounts/\nDisallow: /api/\nDisallow: /portal/\nDisallow: /oracle-sql/\nSitemap: {base}/sitemap.xml\n"
+    return HttpResponse(body, content_type='text/plain; charset=utf-8')
+
+
+@require_GET
+def sitemap_xml(request):
+    from xml.etree.ElementTree import Element, SubElement, tostring, register_namespace
+    from django.http import HttpResponse
+    base = getattr(settings, 'PUBLIC_SITE_URL', 'https://online-compiler-ez7w.onrender.com').rstrip('/')
+    namespace = 'http://www.sitemaps.org/schemas/sitemap/0.9'
+    register_namespace('', namespace)
+    urlset = Element(f'{{{namespace}}}urlset')
+    page = SubElement(urlset, f'{{{namespace}}}url')
+    SubElement(page, f'{{{namespace}}}loc').text = base + '/'
+    SubElement(page, f'{{{namespace}}}changefreq').text = 'weekly'
+    SubElement(page, f'{{{namespace}}}priority').text = '1.0'
+    return HttpResponse(b'<?xml version="1.0" encoding="UTF-8"?>\n' + tostring(urlset, encoding='utf-8'), content_type='application/xml; charset=utf-8')
 
 @login_required
 @ensure_csrf_cookie

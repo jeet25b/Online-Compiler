@@ -1,7 +1,8 @@
 {% load i18n %}{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as LANGUAGE_BIDI %}
 <!doctype html><html lang="{{ LANGUAGE_CODE }}" dir="{{ LANGUAGE_BIDI|yesno:'rtl,ltr' }}" data-theme="dark"><head>
 {% include "compiler_theme_bootstrap.html" %}<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block page_title %}C/C++ compiler{% endblock %} · Online Oracle Compiler</title>
+<title>{% block page_title %}C/C++ compiler{% endblock %} · {% block page_brand %}Online Oracle Compiler{% endblock %}</title>
+{% block seo_metadata %}<meta name="robots" content="noindex,follow">{% endblock %}
 <link rel="stylesheet" href="{% asset_url 'styles.css' %}"><link rel="stylesheet" href="{% asset_url 'palette.css' %}"><link rel="stylesheet" href="{% asset_url 'theme.css' %}"><link rel="stylesheet" href="{% asset_url 'theme-controls.css' %}"><link rel="stylesheet" href="{% asset_url 'compiler-tool-header.css' %}">
 <script src="{% asset_url 'palette.js' %}" defer></script><script src="{% asset_url 'theme.js' %}" defer></script><script src="{% asset_url 'theme-controls.js' %}" defer></script>
 <link rel="stylesheet" href="{% asset_url 'compiler-account-menu.css' %}"><script src="{% asset_url 'compiler-account-menu.js' %}" defer></script></head><body>{% block dashboard_content %}{% endblock %}</body></html>

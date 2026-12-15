@@ -1,0 +1,30 @@
+{% extends "compiler_native_base.html" %}
+{% block page_title %}Free Online Compiler{% endblock %}
+{% block page_brand %}LabVerse{% endblock %}
+{% block seo_metadata %}
+<meta name="description" content="Write, compile, and run C, C++, Python, and Oracle SQL online. Practice programming with an interactive editor and terminal.">
+<meta name="keywords" content="online compiler, C compiler, C++ compiler, Python compiler, Oracle SQL, code editor, run code online">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="{{ public_site_url }}/">
+<meta property="og:title" content="LabVerse Online Compiler">
+<meta property="og:description" content="Write, compile, and run C, C++, Python, and Oracle SQL online with an interactive editor and terminal.">
+<meta property="og:url" content="{{ public_site_url }}/">
+<meta property="og:type" content="website">
+{% endblock %}
+{% block dashboard_content %}
+<link rel="stylesheet" href="{% asset_url 'public-home.css' %}">
+<main class="seo-home">
+  <header class="seo-home-header"><a class="seo-brand" href="/" aria-label="LabVerse home">LabVerse</a><a class="seo-login" href="/accounts/login/">Sign in</a></header>
+  <section class="seo-hero" aria-labelledby="seo-title">
+    <p class="seo-kicker">CODE · COMPILE · PRACTICE</p>
+    <h1 id="seo-title">Free online compilers for learning and practice</h1>
+    <p class="seo-lede">Write and run C, C++, Python, and Oracle SQL in one browser workspace. Edit source files, provide input in the terminal, and practice without installing a compiler.</p>
+    <a class="seo-primary" href="/accounts/login/">Open the compiler workspace</a>
+  </section>
+  <section class="seo-languages" aria-label="Supported compilers">
+    <h2>Choose a programming environment</h2>
+    <ul><li>C</li><li>C++</li><li>Python</li><li>Oracle SQL</li></ul>
+  </section>
+  <footer class="seo-home-footer">LabVerse · Online compiler for programming practice</footer>
+</main>
+{% endblock %}

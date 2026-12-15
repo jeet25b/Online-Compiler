@@ -155,6 +155,7 @@ PORTAL_ASSETS |= {'compiler-header.js', 'compiler-introduction.js', 'portal-3d.c
 PORTAL_ASSETS.update({'native-compiler.css','native-compiler.js','native-syntax-colors.js','python-syntax-colors.js','native-workspace.js','native-editor-controls.js','native-terminal-ui.js','native-programs.js','native-wasm-worker.js'})
 PORTAL_ASSETS.add('render-terminal.js')
 PORTAL_ASSETS.update({'compiler-selection.css','compiler-account-menu.css','compiler-account-menu.js'})
+PORTAL_ASSETS.add('public-home.css')
 PORTAL_ASSETS.update({'assessment-guard.js','assessment-guard.css','python-compiler.js','python-worker.js','python-compiler.css'})
 TEMPLATE_ENGINE = Engine(dirs=[str(PROJECT_DIR / "templates")], autoescape=True,
     libraries={"i18n": "django.templatetags.i18n"},
